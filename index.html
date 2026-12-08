@@ -518,7 +518,7 @@ async function searchSource(src, q){
         alt:name.replace(/-/g,' '), source:'iconify', credit:`${col.name || prefix}${col.license ? ' (' + col.license.title + ')' : ''}` }; });
   }
   if (src === 'photos') {
-    const r = await fetch(`https://api.openverse.org/v1/images/?q=${enc}&page_size=40&mature=false`);
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${enc}&page_size=20&mature=false`);
     if (!r.ok) throw new Error('Openverse ' + r.status);
     const d = await r.json();
     return (d.results || []).map(x => ({ src:x.thumbnail || x.url, thumb:x.thumbnail || x.url, alt:x.title || q, source:'openverse',
