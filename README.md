@@ -1,0 +1,20 @@
+# Social Story Builder
+
+Build social stories page by page, add pictures, then present them on screen or print them.
+
+**Live site:** https://cap136.github.io/SocialStoryBuilder/
+
+## What it does
+- **Starter stories** (Waiting My Turn, Fire Drill, Lunch in the Cafeteria, When Plans Change) or a blank story
+- **Picture search right in the page:** ARASAAC pictograms, emoji, simple icons, Creative Commons photos, your own photos (upload or phone camera), or a pasted picture link
+- **Fill empty pictures:** each page has a picture search word; one button adds a pictogram to every empty page
+- **Sentence types** (Carol Gray): tag each page and see the describing-to-directing balance
+- **{name}:** type `{name}` in any page and it is replaced with the student's name
+- **Present mode:** full screen, arrow keys or swipe, read aloud
+- **Print:** 1, 2 or 4 story pages per sheet, with picture credits added automatically
+- **Save and share:** stories are saved in the browser; download a story file to back it up or share it, and import it on another device
+
+## Picture licenses
+- ARASAAC pictograms: CC BY-NC-SA (free for school and family use, credit required, not for selling). Credit is printed automatically.
+- Emoji and icons come from open-source sets through Iconify.
+- Photos come from Openverse; each photo's creator and license is saved and printed.
