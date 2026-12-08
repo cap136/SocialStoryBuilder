@@ -158,6 +158,11 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .dot{border-radius:50%;background:#26313b;display:inline-block}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:14px}
 .gal .res{position:relative}
+.res{position:relative}
+.res .addlib{position:absolute;top:4px;right:4px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:.72rem;padding:2px 6px;line-height:1.2;color:var(--accent);font-weight:700}
+.res .addlib:hover{background:var(--accent-soft)}
+.lib-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.lib-item-del{position:absolute;top:4px;right:4px;border:1px solid var(--line);background:#fff;border-radius:50%;width:22px;height:22px;font-size:.7rem;line-height:1;color:var(--warn)}
 .gal .res .del{position:absolute;top:4px;right:4px;border:1px solid var(--line);background:#fff;border-radius:50%;width:22px;height:22px;font-size:.7rem;line-height:1}
 
 /* modal */
@@ -250,6 +255,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <header class="top">
   <h1 id="homeLink" title="All stories"><span class="logo">📖</span> Social Story Builder</h1>
   <div class="spacer"></div>
+  <button class="btn ghost small" id="btnLib" title="Shared picture library for this site">📚 Library</button>
   <button class="btn ghost small" id="btnDrive" title="Connect a private Google Drive folder of student photos">🔒 Drive photos</button>
   <button class="btn ghost small" id="btnImport" title="Open a story file someone shared, or a backup">⬆ Import</button>
   <button class="btn ghost small" id="btnBackup" title="Download every story as one backup file">⬇ Back up all</button>
@@ -723,6 +729,7 @@ const SOURCES = {
   emoji:   { label:'Emoji & feelings', note:'Colorful emoji from open-source sets (Fluent Emoji, OpenMoji, Noto). Try words like “face”, “bus”, “school”.' },
   icons:   { label:'Simple icons', note:'Line icons from open-source icon sets via Iconify. Good for small symbols.' },
   photos:  { label:'Photos', note:'Creative Commons photos from Openverse. Each photo’s credit is saved and printed. Check the license before sharing widely.' },
+  library: { label:'📚 Library', note:'Pictures saved on this site for everyone to use. Add your own in 📚 Library at the top of the page.' },
   drive:   { label:'🔒 Drive photos', note:'Photos from your private Google Drive folder. They stay private in Drive; a copy is kept only inside this story on this device.' },
   upload:  { label:'My photos', note:'Use your own photos — a picture of the real place or person often works best. They stay on this device.' },
   draw:    { label:'✏️ Draw', note:'Draw your own picture. It has a see-through background, so it sits right on top of a place.' },
@@ -735,9 +742,11 @@ async function searchSource(src, q){
   const enc = encodeURIComponent(q.toLowerCase());
   if (src === 'arasaac') {
     const r = await fetch(`https://api.arasaac.org/v1/pictograms/en/search/${enc}`);
-    if (r.status === 404) return [];
+    if (r.status === 404) { const pref = LIB_PREFERRED[q.toLowerCase()]; return pref ? [{src:`https://static.arasaac.org/pictograms/${pref}/${pref}_500.png`, thumb:`https://static.arasaac.org/pictograms/${pref}/${pref}_300.png`, alt:q, source:'arasaac', credit:'ARASAAC'}] : []; }
     if (!r.ok) throw new Error('ARASAAC ' + r.status);
-    const d = await r.json();
+    let d = await r.json();
+    const pref = LIB_PREFERRED[q.toLowerCase()];
+    if (pref) d = [{_id:pref, keywords:[{keyword:q}]}].concat(d.filter(x => x._id !== pref));
     return d.filter(x => !x.sex && !x.violence).slice(0, 60).map(x => ({
       src:`https://static.arasaac.org/pictograms/${x._id}/${x._id}_500.png`,
       thumb:`https://static.arasaac.org/pictograms/${x._id}/${x._id}_300.png`,
@@ -802,15 +811,30 @@ async function runPicker(){
   const body = $('#pkBody'), note = $('#pkNote'), src = pickerState.src;
   note.textContent = SOURCES[src].note || '';
   $('#pkSearchRow').classList.toggle('hidden', src === 'upload' || src === 'recent' || src === 'drive' || src === 'draw');
+  if (src === 'library') {
+    $('#pkSearchRow').classList.remove('hidden');
+    body.innerHTML = '<div class="status">Loading the library…</div>';
+    await loadLibrary();
+    const q = pickerState.q.trim().toLowerCase();
+    const cat = pickerState.libCat || '';
+    const all = libItems();
+    const items = all.filter(i => (!cat || i.cat === cat) && (!q || i.name.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q)));
+    body.innerHTML = `<div class="lib-chips"><button class="tab ${!cat?'on':''}" data-c="">All</button>${libCategories().map(c => `<button class="tab ${cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` +
+      (items.length ? libraryGridHTML(items, false) : `<div class="status">${q ? 'Nothing in the library matches “' + esc(q) + '”. Try Pictograms or another tab.' : 'The library is empty.'}</div>`);
+    body.querySelectorAll('.lib-chips .tab').forEach(b => b.onclick = () => { pickerState.libCat = b.dataset.c; runPicker(); });
+    body.querySelectorAll('.res').forEach(el => el.onclick = () => { const i = all.find(x => x.id === el.dataset.id); if (i) pick({src: libSrc(i), alt:i.name, source: ['arasaac','iconify','openverse'].includes(i.source) ? i.source : 'library', credit:i.credit || ''}); });
+    return;
+  }
   if (src === 'draw') {
     $('#pkSearchRow').classList.add('hidden');
     const mine = drawings.filter(d => d.kind === 'sticker');
     body.innerHTML = `
       <div class="drop"><p style="font-size:1.05rem;margin-top:0"><b>Draw a picture</b></p>
         <button class="btn primary" id="newDraw">✏️ Start drawing</button></div>
-      ${mine.length ? `<div class="section-label" style="margin-top:16px">My drawings</div><div class="gal">${mine.map(d => `<div class="res" data-id="${d.id}" role="button" tabindex="0"><img src="${d.src}" alt=""><small>${esc(d.alt||'Drawing')}</small><button class="del" data-del="${d.id}" title="Delete drawing">✕</button></div>`).join('')}</div>` : ''}`;
+      ${mine.length ? `<div class="section-label" style="margin-top:16px">My drawings</div><div class="gal">${mine.map(d => `<div class="res" data-id="${d.id}" role="button" tabindex="0"><img src="${d.src}" alt=""><small>${esc(d.alt||'Drawing')}</small><button class="del" data-del="${d.id}" title="Delete drawing">✕</button>${ghToken() ? `<button class="addlib" data-lib="${d.id}" style="right:30px" title="Add to the shared library">＋📚</button>` : ''}</div>`).join('')}</div>` : ''}`;
     $('#newDraw').onclick = () => { const done = pickerState.onPick; pickerState.close(); openDrawPad({mode:'sticker', onSave: d => done({src:d.src, alt:d.alt, source:'drawing', credit:''})}); };
     body.querySelectorAll('.gal .res').forEach(el => el.onclick = e => {
+      if (e.target.dataset.lib) { e.stopPropagation(); const d = drawings.find(x => x.id === e.target.dataset.lib); if (d) askAddToLibrary({src:d.src, alt:d.alt, source:'drawing', credit:''}); return; }
       if (e.target.dataset.del) { if (confirm('Delete this drawing from My drawings?')) { drawings = drawings.filter(x => x.id !== e.target.dataset.del); saveDrawings(); runPicker(); } return; }
       const d = drawings.find(x => x.id === el.dataset.id); if (d) pick({src:d.src, alt:d.alt, source:'drawing', credit:''});
     });
@@ -864,13 +888,186 @@ async function runPicker(){
     const res = await searchSource(src, q);
     if (my !== searchSeq) return;
     if (!res.length) { body.innerHTML = `<div class="status">No pictures found for “${esc(q)}”. Try a simpler word (for example “bus” instead of “riding the bus”)${src==='emoji'?', or try Pictograms':''}.</div>`; return; }
-    body.innerHTML = `<div class="results">${res.map((r,i) => `<button class="res" data-i="${i}" title="${esc(r.credit)}"><img loading="lazy" src="${esc(r.thumb)}" alt=""><small>${esc(r.alt)}</small></button>`).join('')}</div>`;
-    body.querySelectorAll('.res').forEach(b => b.onclick = () => pick(res[+b.dataset.i]));
+    body.innerHTML = `<div class="results">${res.map((r,i) => `<div class="res" role="button" tabindex="0" data-i="${i}" title="${esc(r.credit)}"><img loading="lazy" src="${esc(r.thumb)}" alt=""><small>${esc(r.alt)}</small>${ghToken() ? `<button class="addlib" data-lib="${i}" title="Add to the shared library">＋📚</button>` : ''}</div>`).join('')}</div>`;
+    body.querySelectorAll('.res').forEach(b => b.onclick = e => { if (e.target.dataset.lib) { e.stopPropagation(); const r = res[+e.target.dataset.lib]; return askAddToLibrary({src:r.src, alt:r.alt, source:r.source, credit:r.credit}); } pick(res[+b.dataset.i]); });
   } catch (e) {
     if (my !== searchSeq) return;
     body.innerHTML = `<div class="status">Couldn’t reach the picture library right now. Check your internet and try again, or upload your own photo.</div>`;
   }
 }
+
+/* ---------------- shared picture library (lives in this GitHub repo) ---------------- */
+const GH_KEY = 'ssb.ghToken.v1', LIB_PENDING_KEY = 'ssb.libPending.v1';
+const LIB_PREFERRED = { 'line up':35123, 'wash hands':2443, 'drink water':2276, 'take a walk':8651, 'break':3299, 'rest':3299, 'squeeze ball':37858, 'stress ball':37858 };
+let library = { categories: [], items: [] }, libLoaded = false, libPending = (() => { try { return JSON.parse(localStorage.getItem(LIB_PENDING_KEY) || '{"add":[],"del":[]}'); } catch(e) { return {add:[],del:[]}; } })();
+function ghToken(){ try { return localStorage.getItem(GH_KEY) || ''; } catch(e) { return ''; } }
+function repoInfo(){
+  const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'cap136';
+  const repo = location.hostname.endsWith('.github.io') ? (location.pathname.split('/')[1] || 'SocialStoryBuilder') : 'SocialStoryBuilder';
+  return { owner, repo };
+}
+async function loadLibrary(force){
+  if (libLoaded && !force) return library;
+  try { const r = await fetch('library/library.json?t=' + Date.now()); if (r.ok) library = await r.json(); } catch(e) {}
+  libLoaded = true;
+  // drop pending changes that are already live
+  const liveIds = new Set(library.items.map(i => i.id));
+  libPending.add = libPending.add.filter(i => !liveIds.has(i.id));
+  libPending.del = libPending.del.filter(id => liveIds.has(id));
+  try { localStorage.setItem(LIB_PENDING_KEY, JSON.stringify(libPending)); } catch(e) {}
+  return library;
+}
+function libItems(){
+  const del = new Set(libPending.del);
+  return library.items.filter(i => !del.has(i.id)).concat(libPending.add.filter(i => !library.items.some(x => x.id === i.id)));
+}
+function libCategories(){ const set = new Set(library.categories || []); libItems().forEach(i => set.add(i.cat)); return [...set]; }
+function libSrc(i){ return /^https?:|^data:/.test(i.src) ? i.src : i.src; }
+
+async function gh(path, opts={}){
+  const {owner, repo} = repoInfo();
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}` + (opts.method ? '' : '?t=' + Date.now()), { cache:'no-store', ...opts, headers: { 'Authorization':'Bearer ' + ghToken(), 'Accept':'application/vnd.github+json', ...(opts.headers||{}) } });
+  if (!r.ok) { const t = await r.text(); throw new Error(r.status === 401 ? 'The GitHub key was not accepted. Check it in 📚 Library → Settings.' : r.status === 403 || r.status === 404 ? 'The GitHub key can\'t write to this repo. Make sure it has Contents: Read and write for this repository.' : 'GitHub said: ' + r.status + ' ' + t.slice(0,120)); }
+  return r.json();
+}
+function b64utf8(str){ return btoa(unescape(encodeURIComponent(str))); }
+async function updateLibraryJSON(mutator, message, retry=true){
+  const cur = await gh('library/library.json');
+  const data = JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g,'')))));
+  mutator(data);
+  try { await gh('library/library.json', { method:'PUT', body: JSON.stringify({ message, content: b64utf8(JSON.stringify(data, null, 1)), sha: cur.sha }) }); }
+  catch(e) { if (retry && /409|422/.test(e.message)) { await new Promise(r => setTimeout(r, 1500)); return updateLibraryJSON(mutator, message, false); } throw e; }
+  return data;
+}
+async function addToLibrary(im, name, cat){
+  if (!ghToken()) { openLibraryManager('settings'); return false; }
+  if (im.source === 'drive') { toast('Student photos from Drive can\'t go in the shared library — it is public.', 5000); return false; }
+  const id = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+  const item = { id, name: name || im.alt || 'picture', cat: cat || 'My pictures', src: im.src, source: im.source || 'upload', credit: im.credit || '' };
+  if (/^data:image\//.test(im.src)) {
+    const m = im.src.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.*)$/);
+    if (!m) { toast('That picture type can\'t be added'); return false; }
+    const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+    const slug = (item.name || 'picture').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40) || 'picture';
+    const path = `library/img/${slug}-${id}.${ext}`;
+    await gh(path, { method:'PUT', body: JSON.stringify({ message:`Library: add ${item.name}`, content: m[2] }) });
+    item.src = path;
+  }
+  await updateLibraryJSON(d => { d.items.push(item); if (!d.categories.includes(item.cat)) d.categories.push(item.cat); }, `Library: add ${item.name}`);
+  libPending.add.push({ ...item, src: im.src }); // show right away (live copy appears after GitHub Pages updates)
+  try { localStorage.setItem(LIB_PENDING_KEY, JSON.stringify(libPending)); } catch(e) {}
+  return true;
+}
+async function removeFromLibrary(id){
+  await updateLibraryJSON(d => { d.items = d.items.filter(i => i.id !== id); }, 'Library: remove picture');
+  libPending.add = libPending.add.filter(i => i.id !== id); libPending.del.push(id);
+  try { localStorage.setItem(LIB_PENDING_KEY, JSON.stringify(libPending)); } catch(e) {}
+}
+
+function askAddToLibrary(im, after){
+  if (!ghToken()) return openLibraryManager('settings');
+  if (im.source === 'drive') return toast('Student photos from Drive can\'t go in the shared library — it is public.', 5000);
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.style.zIndex = 80;
+  const cats = libCategories();
+  bg.innerHTML = `<div class="modal" style="width:min(460px,100%)">
+    <div class="m-head"><h3>📚 Add to the library</h3><button class="btn ghost small" id="alClose">✕</button></div>
+    <div class="m-body" style="padding-top:10px;min-height:0">
+      <div style="text-align:center"><img src="${esc(im.src)}" alt="" style="max-width:140px;max-height:140px;object-fit:contain"></div>
+      <label class="f">Name</label><input class="t" id="alName" value="${esc(im.alt||'')}" maxlength="60">
+      <label class="f">Category</label>
+      <input class="t" id="alCat" list="alCats" value="${esc(cats.includes('My pictures') ? 'My pictures' : (cats[0]||'My pictures'))}" placeholder="Pick or type a new category">
+      <datalist id="alCats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      ${im.source === 'upload' || im.source === 'drawing' ? '<p class="help" style="color:var(--warn)">⚠ The library is public on this website. Only add pictures with no students or private information in them.</p>' : ''}
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="alGo">Add to library</button></div>
+    </div></div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  $('#alClose').onclick = close; bg.onclick = e => { if (e.target === bg) close(); };
+  $('#alGo').onclick = async () => {
+    const btn = $('#alGo'); btn.disabled = true; btn.textContent = 'Adding…';
+    try { if (await addToLibrary(im, $('#alName').value.trim(), $('#alCat').value.trim() || 'My pictures')) { toast('Added to the library'); close(); after && after(); } else { btn.disabled = false; btn.textContent = 'Add to library'; } }
+    catch(e) { toast(e.message, 6000); btn.disabled = false; btn.textContent = 'Add to library'; }
+  };
+}
+
+function libraryGridHTML(items, manage){
+  return `<div class="results">${items.map(i => `<div class="res" data-id="${esc(i.id)}" role="button" tabindex="0"><img loading="lazy" src="${esc(libSrc(i))}" alt=""><small>${esc(i.name)}</small>${manage && ghToken() ? `<button class="lib-item-del" data-del="${esc(i.id)}" title="Remove from library">✕</button>` : ''}</div>`).join('')}</div>`;
+}
+
+function openLibraryManager(view){
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'libMgr';
+  bg.innerHTML = `<div class="modal"><div class="m-head"><h3>📚 Picture Library</h3><button class="btn ghost small" id="lmClose">✕ Close</button></div>
+    <div class="tabs"><button class="tab" data-v="browse">Browse</button><button class="tab" data-v="add">＋ Add pictures</button><button class="tab" data-v="settings">⚙ Settings</button></div>
+    <div class="m-body" id="lmBody" style="padding-top:14px"></div>
+    <div class="m-note">This library lives on this website, so it shows up on every device and for anyone using the site. Use it for pictures without students in them. Student photos belong in 🔒 Drive photos.</div></div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  $('#lmClose').onclick = close; bg.onclick = e => { if (e.target === bg) close(); };
+  let cat = '';
+  const show = async v => {
+    bg.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v));
+    const body = $('#lmBody');
+    if (v === 'settings') {
+      const {owner, repo} = repoInfo();
+      body.innerHTML = `
+        <p style="margin-top:0">Anyone can <b>use</b> the library. To <b>add or remove</b> pictures from this page, connect a GitHub key once on each device you edit from. The key is saved only in this browser.</p>
+        <ol style="padding-left:20px">
+          <li>On GitHub, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+          <li>Name it <b>Story Builder library</b> and pick an expiration date.</li>
+          <li>Repository access: <b>Only select repositories</b> → <b>${esc(owner)}/${esc(repo)}</b>.</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+          <li>Click <b>Generate token</b>, copy it, and paste it here.</li>
+        </ol>
+        <label class="f">GitHub key</label>
+        <input class="t" id="ghIn" type="password" placeholder="github_pat_…" value="${ghToken() ? '••••••••••••' : ''}" autocomplete="off">
+        <p class="help">Don't connect a key on a shared or student device. Anyone using that browser could change the library.</p>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="ghSave">Save key</button>${ghToken() ? '<button class="btn" id="ghTest">Test</button><button class="btn danger" id="ghClear">Remove key from this device</button>' : ''}</div>`;
+      $('#ghSave').onclick = () => { const v = $('#ghIn').value.trim(); if (!v || v.startsWith('•')) return toast('Paste your GitHub key first'); try { localStorage.setItem(GH_KEY, v); } catch(e) {} toast('Key saved on this device'); show('settings'); };
+      const t = $('#ghTest'); if (t) t.onclick = async () => { try { await gh('library/library.json'); toast('Connected ✓ You can add pictures'); } catch(e) { toast(e.message, 6000); } };
+      const c = $('#ghClear'); if (c) c.onclick = () => { try { localStorage.removeItem(GH_KEY); } catch(e) {} toast('Key removed from this device'); show('settings'); };
+      return;
+    }
+    if (v === 'add') {
+      if (!ghToken()) { body.innerHTML = '<div class="drop"><p style="margin-top:0"><b>Connect GitHub first</b></p><p class="help">Adding pictures saves them into this website, so it needs your GitHub key (one time per device).</p><button class="btn primary" id="goSet">Set it up</button></div>'; $('#goSet').onclick = () => show('settings'); return; }
+      const cats = libCategories();
+      body.innerHTML = `
+        <div class="drop" id="lmDrop">
+          <p style="margin-top:0"><b>Drop pictures here</b> or</p>
+          <label class="btn primary">Choose pictures<input type="file" accept="image/*" multiple id="lmFiles" class="hidden"></label>
+          <p class="help">You can pick several at once. Each is named from its file name.</p>
+        </div>
+        <label class="f">Category for these pictures</label>
+        <input class="t" id="lmCat" list="lmCats" value="My pictures"><datalist id="lmCats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+        <p class="help" style="color:var(--warn)">⚠ The library is public on this website. Only add pictures with no students or private information in them.</p>
+        <p class="help">Tip: in any picture search, the <b>＋📚</b> button on a picture adds it to the library too, and so does the same button on your drawings.</p>
+        <div id="lmProg" class="help"></div>`;
+      const handle = async files => {
+        const list = [...files].filter(f => f.type.startsWith('image/')); if (!list.length) return;
+        const catv = $('#lmCat').value.trim() || 'My pictures'; let ok = 0;
+        for (const f of list) {
+          $('#lmProg').textContent = `Adding ${ok+1} of ${list.length}…`;
+          try { const src = await shrinkImage(f, 700); if (await addToLibrary({src, alt:f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '), source:'upload', credit:''}, '', catv)) ok++; }
+          catch(e) { toast(e.message, 6000); break; }
+        }
+        $('#lmProg').textContent = `Added ${ok} picture${ok===1?'':'s'}. They show up right away here, and on other devices in about a minute.`;
+      };
+      $('#lmFiles').onchange = e => handle(e.target.files);
+      const drop = $('#lmDrop'); drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+      drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); handle(e.dataTransfer.files); };
+      return;
+    }
+    body.innerHTML = '<div class="status">Loading the library…</div>';
+    await loadLibrary();
+    const cats = libCategories();
+    const items = libItems().filter(i => !cat || i.cat === cat);
+    body.innerHTML = `<div class="lib-chips"><button class="tab ${!cat?'on':''}" data-c="">All (${libItems().length})</button>${cats.map(c => `<button class="tab ${cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>${items.length ? libraryGridHTML(items, true) : '<div class="status">No pictures here yet.</div>'}`;
+    body.querySelectorAll('.lib-chips .tab').forEach(b => b.onclick = () => { cat = b.dataset.c; show('browse'); });
+    body.querySelectorAll('[data-del]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (!confirm('Remove this picture from the library? Stories that already use it keep their copy only if it was a search picture.')) return; try { await removeFromLibrary(b.dataset.del); toast('Removed'); show('browse'); } catch(err) { toast(err.message, 6000); } });
+  };
+  bg.querySelectorAll('.tab[data-v]').forEach(t => t.onclick = () => show(t.dataset.v));
+  show(view || 'browse');
+}
+$('#btnLib').onclick = () => openLibraryManager('browse');
 
 /* ---------------- drawing pad ---------------- */
 const PEN_COLORS = ['#26313b','#7a7a7a','#ffffff','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#f48fb1','#8d6e63','#ffcc99'];

@@ -1,0 +1,395 @@
+{
+ "categories": [
+  "Feelings",
+  "People",
+  "Calm-down tools",
+  "School things",
+  "Actions"
+ ],
+ "items": [
+  {
+   "id": "a35533",
+   "name": "happy",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/35533/35533_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a35545",
+   "name": "sad",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/35545/35545_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a35539",
+   "name": "angry",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/35539/35539_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a35535",
+   "name": "scared",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/35535/35535_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a31310",
+   "name": "calm",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/31310/31310_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a35537",
+   "name": "tired",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/35537/35537_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a35529",
+   "name": "surprised",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/35529/35529_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a26985",
+   "name": "worried",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/26985/26985_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a39090",
+   "name": "excited",
+   "cat": "Feelings",
+   "src": "https://static.arasaac.org/pictograms/39090/39090_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a7176",
+   "name": "boy",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/7176/7176_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a27509",
+   "name": "girl",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/27509/27509_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a6556",
+   "name": "teacher",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/6556/6556_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2255",
+   "name": "friends",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/2255/2255_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2458",
+   "name": "mom",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/2458/2458_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2497",
+   "name": "dad",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/2497/2497_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a6561",
+   "name": "doctor",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/6561/6561_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a6050",
+   "name": "nurse",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/6050/6050_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a38086",
+   "name": "bus driver",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/38086/38086_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a4631",
+   "name": "principal",
+   "cat": "People",
+   "src": "https://static.arasaac.org/pictograms/4631/4631_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a34377",
+   "name": "breathe",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/34377/34377_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2714",
+   "name": "count",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/2714/2714_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a5915",
+   "name": "headphones",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/5915/5915_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a4550",
+   "name": "hug",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/4550/4550_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2276",
+   "name": "drink water",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/2276/2276_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a3299",
+   "name": "rest",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/3299/3299_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a8651",
+   "name": "take a walk",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/8651/8651_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a37858",
+   "name": "squeeze ball",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/37858/37858_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a38050",
+   "name": "quiet",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/38050/38050_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a8088",
+   "name": "draw",
+   "cat": "Calm-down tools",
+   "src": "https://static.arasaac.org/pictograms/8088/8088_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2475",
+   "name": "backpack",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/2475/2475_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a31091",
+   "name": "lunch box",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/31091/31091_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2440",
+   "name": "pencil",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/2440/2440_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a25191",
+   "name": "book",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/25191/25191_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a7190",
+   "name": "computer",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/7190/7190_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a3155",
+   "name": "chair",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/3155/3155_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a5921",
+   "name": "toilet",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/5921/5921_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2443",
+   "name": "wash hands",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/2443/2443_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a2656",
+   "name": "tray",
+   "cat": "School things",
+   "src": "https://static.arasaac.org/pictograms/2656/2656_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a6611",
+   "name": "sit",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/6611/6611_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a13370",
+   "name": "stand",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/13370/13370_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a35123",
+   "name": "line up",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/35123/35123_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a36914",
+   "name": "wait",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/36914/36914_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a16885",
+   "name": "raise hand",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/16885/16885_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a6572",
+   "name": "listen",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/6572/6572_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a29951",
+   "name": "walk",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/29951/29951_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a6456",
+   "name": "eat",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/6456/6456_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a23392",
+   "name": "play",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/23392/23392_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  },
+  {
+   "id": "a32648",
+   "name": "help",
+   "cat": "Actions",
+   "src": "https://static.arasaac.org/pictograms/32648/32648_500.png",
+   "source": "arasaac",
+   "credit": "ARASAAC"
+  }
+ ]
+}
