@@ -134,6 +134,32 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .sp-scene .scene-bg svg,.sp-scene .scene-bg img{width:100%;height:100%;object-fit:cover;display:block}
 .sp-scene .stk{cursor:default}
 
+/* drawing pad */
+.draw-bg{position:fixed;inset:0;background:#efeae1;z-index:70;display:flex;flex-direction:column}
+.draw-top{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.draw-top h3{margin:0;font-size:1.05rem}
+.draw-top input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:200px;flex:1}
+.draw-main{flex:1;display:flex;gap:12px;padding:12px;min-height:0}
+@media (max-width:760px){.draw-main{flex-direction:column}}
+.draw-tools{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow:auto;flex:0 0 auto}
+@media (max-width:760px){.draw-tools{flex-direction:row;flex-wrap:wrap}}
+.swatches{display:grid;grid-template-columns:repeat(3,40px);gap:8px}
+@media (max-width:760px){.swatches{grid-template-columns:repeat(12,34px)}}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ccc}
+@media (max-width:760px){.sw{width:34px;height:34px}}
+.sw.on{box-shadow:0 0 0 3px var(--accent)}
+.tool-row{display:flex;gap:6px;flex-wrap:wrap}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;font-size:1.05rem;min-width:46px}
+.tbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.draw-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0}
+.draw-board{position:relative;box-shadow:0 6px 24px rgba(0,0,0,.12);border-radius:12px;overflow:hidden;touch-action:none}
+.draw-board canvas{position:absolute;inset:0;width:100%;height:100%}
+.draw-board.checker{background:repeating-conic-gradient(#f1f1f1 0 25%,#fff 0 50%) 0 0/24px 24px}
+.dot{border-radius:50%;background:#26313b;display:inline-block}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:14px}
+.gal .res{position:relative}
+.gal .res .del{position:absolute;top:4px;right:4px;border:1px solid var(--line);background:#fff;border-radius:50%;width:22px;height:22px;font-size:.7rem;line-height:1}
+
 /* modal */
 .modal-bg{position:fixed;inset:0;background:rgba(30,36,40,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--card);border-radius:18px;width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -245,6 +271,9 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 const STORE_KEY = 'ssb.stories.v1';
 const RECENT_KEY = 'ssb.recentPics.v1';
 const DRIVE_KEY = 'ssb.driveConnector.v1';
+const DRAW_KEY = 'ssb.drawings.v1';
+let drawings = (() => { try { return JSON.parse(localStorage.getItem(DRAW_KEY) || '[]'); } catch(e) { return []; } })();
+function saveDrawings(){ try { localStorage.setItem(DRAW_KEY, JSON.stringify(drawings)); return true; } catch(e) { toast('This device is out of space for drawings. Delete some old drawings first.', 5000); return false; } }
 const isPrivate = im => im && (im.source === 'drive' || im.source === 'upload');
 function driveUrl(){ try { return localStorage.getItem(DRIVE_KEY) || ''; } catch(e) { return ''; } }
 const ARASAAC_CREDIT = 'Pictographic symbols: Sergio Palao. Origin: ARASAAC (https://arasaac.org). License: CC BY-NC-SA. Owner: Government of Aragón (Spain).';
@@ -566,6 +595,7 @@ function renderPages(s){
       else if (act === 'rmimg') { p.imgs.splice(+b.dataset.j, 1); }
       else if (act === 'addimg') { return openPicker(p.hint || '', im => { if (p.bg) placeSticker(p, im); p.imgs.push(im); touch(s); renderPages(s); }); }
       else if (act === 'bg') { return openBgPicker(s, p); }
+      else if (act === 'drawstk') { return openDrawPad({mode:'sticker', onSave: d => { const im = {src:d.src, alt:d.alt, source:'drawing', credit:''}; placeSticker(p, im); p.imgs.push(im); selSticker[p.id] = p.imgs.length-1; touch(s); renderPages(s); }}); }
       else if (act === 'nobg') { p.bg = null; }
       else if (act === 'bigger' || act === 'smaller' || act === 'flip' || act === 'rmsel' || act === 'front') {
         const j = selSticker[p.id]; const im = p.imgs[j]; if (!im) return;
@@ -601,7 +631,7 @@ function sceneEditorHTML(p){
   return `<div>
     <div class="scene-edit">${bgHTML(p.bg)}${(p.imgs||[]).map((im,j) => stickerHTML(im, j, j===sel, true)).join('')}</div>
     <div class="scene-tools">
-      ${(p.imgs||[]).length < 8 ? '<button class="btn small" data-act="addimg">＋ Add sticker</button>' : ''}
+      ${(p.imgs||[]).length < 8 ? '<button class="btn small" data-act="addimg">＋ Add sticker</button><button class="btn small" data-act="drawstk">✏️ Draw a sticker</button>' : ''}
       <button class="btn small" data-act="bg">🏞 Change place</button>
       <button class="btn small ghost danger" data-act="nobg" title="Remove the background">No background</button>
       ${sel >= 0 && p.imgs[sel] ? `<span class="sel-tools">
@@ -648,9 +678,10 @@ function openBgPicker(s, p){
       <div class="m-search" style="flex-wrap:wrap;align-items:center">
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bgAll"> Use on every page of this story</label>
         <span style="flex:1"></span>
+        <button class="btn" id="bgDraw">✏️ Draw a place</button>
         <button class="btn" id="bgPhoto">📷 Use a photo or picture instead</button>
       </div>
-      <div class="m-body"><div class="bg-grid">${Object.entries(window.SSB_SCENES||{}).map(([k,v]) => `
+      <div class="m-body">${drawings.some(d => d.kind === 'place') ? `<div class="section-label" style="margin-top:0">My drawn places</div><div class="bg-grid" style="margin-bottom:16px">${drawings.filter(d => d.kind === 'place').map(d => `<button class="bg-opt" data-draw="${d.id}"><div class="th"><img src="${d.src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><span>${esc(d.alt||'My place')}</span></button>`).join('')}</div><div class="section-label">Places</div>` : ''}<div class="bg-grid">${Object.entries(window.SSB_SCENES||{}).map(([k,v]) => `
         <button class="bg-opt ${k===cur?'on':''}" data-k="${k}"><div class="th">${sceneSVGFull(k)}</div><span>${esc(v.name)}</span></button>`).join('')}</div></div>
       <div class="m-note">Places are simple drawings with no words, so they work for any student. Add pictures on top as stickers. For a real place (your actual classroom), use a photo, including one from your 🔒 Drive photos.</div>
     </div>`;
@@ -666,7 +697,16 @@ function openBgPicker(s, p){
     });
     touch(s); close(); renderPages(s);
   };
-  bg.querySelectorAll('.bg-opt').forEach(b => b.onclick = () => apply({kind:'scene', key:b.dataset.k}));
+  bg.querySelectorAll('.bg-opt[data-k]').forEach(b => b.onclick = () => apply({kind:'scene', key:b.dataset.k}));
+  bg.querySelectorAll('.bg-opt[data-draw]').forEach(b => b.onclick = () => { const d = drawings.find(x => x.id === b.dataset.draw); if (d) apply({kind:'img', src:d.src, alt:d.alt, source:'drawing', credit:''}); });
+  $('#bgDraw').onclick = () => {
+    const all = $('#bgAll').checked; close();
+    openDrawPad({mode:'place', baseScene: p.bg && p.bg.kind === 'scene' ? p.bg.key : '', onSave: d => {
+      const val = {kind:'img', src:d.src, alt:d.alt, source:'drawing', credit:''};
+      (all ? s.pages : [p]).forEach(pg => { const had = !!pg.bg; pg.bg = JSON.parse(JSON.stringify(val)); if (!had) { const imgs = pg.imgs || []; pg.imgs = []; imgs.forEach(x => { placeSticker(pg, x); pg.imgs.push(x); }); } });
+      touch(s); renderPages(s);
+    }});
+  };
   $('#bgPhoto').onclick = () => {
     const all = $('#bgAll').checked; close();
     openPicker('', im => {
@@ -685,6 +725,7 @@ const SOURCES = {
   photos:  { label:'Photos', note:'Creative Commons photos from Openverse. Each photo’s credit is saved and printed. Check the license before sharing widely.' },
   drive:   { label:'🔒 Drive photos', note:'Photos from your private Google Drive folder. They stay private in Drive; a copy is kept only inside this story on this device.' },
   upload:  { label:'My photos', note:'Use your own photos — a picture of the real place or person often works best. They stay on this device.' },
+  draw:    { label:'✏️ Draw', note:'Draw your own picture. It has a see-through background, so it sits right on top of a place.' },
   recent:  { label:'Recently used', note:'' },
 };
 let pickerState = { src:'arasaac', q:'', onPick:null };
@@ -752,7 +793,7 @@ function openPicker(q, onPick){
 
 function pick(im){
   const clean = { src:im.src, alt:im.alt, source:im.source, credit:im.credit };
-  if (im.source !== 'upload') { recentPics = [clean, ...recentPics.filter(r => r.src !== im.src)].slice(0, 24); saveRecent(); }
+  if (im.source !== 'upload' && im.source !== 'drawing') { recentPics = [clean, ...recentPics.filter(r => r.src !== im.src)].slice(0, 24); saveRecent(); }
   pickerState.onPick(clean); pickerState.close();
 }
 
@@ -760,7 +801,21 @@ let searchSeq = 0;
 async function runPicker(){
   const body = $('#pkBody'), note = $('#pkNote'), src = pickerState.src;
   note.textContent = SOURCES[src].note || '';
-  $('#pkSearchRow').classList.toggle('hidden', src === 'upload' || src === 'recent' || src === 'drive');
+  $('#pkSearchRow').classList.toggle('hidden', src === 'upload' || src === 'recent' || src === 'drive' || src === 'draw');
+  if (src === 'draw') {
+    $('#pkSearchRow').classList.add('hidden');
+    const mine = drawings.filter(d => d.kind === 'sticker');
+    body.innerHTML = `
+      <div class="drop"><p style="font-size:1.05rem;margin-top:0"><b>Draw a picture</b></p>
+        <button class="btn primary" id="newDraw">✏️ Start drawing</button></div>
+      ${mine.length ? `<div class="section-label" style="margin-top:16px">My drawings</div><div class="gal">${mine.map(d => `<div class="res" data-id="${d.id}" role="button" tabindex="0"><img src="${d.src}" alt=""><small>${esc(d.alt||'Drawing')}</small><button class="del" data-del="${d.id}" title="Delete drawing">✕</button></div>`).join('')}</div>` : ''}`;
+    $('#newDraw').onclick = () => { const done = pickerState.onPick; pickerState.close(); openDrawPad({mode:'sticker', onSave: d => done({src:d.src, alt:d.alt, source:'drawing', credit:''})}); };
+    body.querySelectorAll('.gal .res').forEach(el => el.onclick = e => {
+      if (e.target.dataset.del) { if (confirm('Delete this drawing from My drawings?')) { drawings = drawings.filter(x => x.id !== e.target.dataset.del); saveDrawings(); runPicker(); } return; }
+      const d = drawings.find(x => x.id === el.dataset.id); if (d) pick({src:d.src, alt:d.alt, source:'drawing', credit:''});
+    });
+    return;
+  }
   if (src === 'recent') {
     body.innerHTML = recentPics.length ? `<div class="results">${recentPics.map((r,i) => `<button class="res" data-i="${i}"><img src="${esc(r.src)}" alt=""><small>${esc(r.alt||'')}</small></button>`).join('')}</div>` : '<div class="status">Pictures you add will show up here.</div>';
     body.querySelectorAll('.res').forEach(b => b.onclick = () => pick(recentPics[+b.dataset.i]));
@@ -815,6 +870,105 @@ async function runPicker(){
     if (my !== searchSeq) return;
     body.innerHTML = `<div class="status">Couldn’t reach the picture library right now. Check your internet and try again, or upload your own photo.</div>`;
   }
+}
+
+/* ---------------- drawing pad ---------------- */
+const PEN_COLORS = ['#26313b','#7a7a7a','#ffffff','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#f48fb1','#8d6e63','#ffcc99'];
+function openDrawPad({mode='sticker', baseScene='', onSave}){
+  const W = mode === 'place' ? 1200 : 800, H = mode === 'place' ? 780 : 800;
+  const el = document.createElement('div'); el.className = 'draw-bg';
+  el.innerHTML = `
+    <div class="draw-top">
+      <h3>${mode === 'place' ? '✏️ Draw a place' : '✏️ Draw a picture'}</h3>
+      <input id="dpName" placeholder="${mode === 'place' ? 'What place is it? (e.g. My classroom)' : 'What did you draw? (e.g. Me waiting)'}" maxlength="60">
+      <button class="btn" id="dpCancel">Cancel</button>
+      <button class="btn primary" id="dpSave">✓ Save drawing</button>
+    </div>
+    <div class="draw-main">
+      <div class="draw-tools">
+        <div class="swatches">${PEN_COLORS.map((c,i) => `<button class="sw ${i===0?'on':''}" data-c="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
+        <div class="tool-row">${[6,14,30].map((w,i) => `<button class="tbtn sz ${i===1?'on':''}" data-w="${w}" title="Pen size"><span class="dot" style="width:${Math.max(6,w/2)}px;height:${Math.max(6,w/2)}px"></span></button>`).join('')}</div>
+        <div class="tool-row">
+          <button class="tbtn tl on" data-tool="pen" title="Pen">✏️</button>
+          <button class="tbtn tl" data-tool="erase" title="Eraser">🧽</button>
+        </div>
+        <div class="tool-row">
+          <button class="tbtn" id="dpUndo" title="Undo">↩️</button>
+          <button class="tbtn" id="dpClear" title="Start over">🗑</button>
+        </div>
+        ${mode === 'place' ? `<label class="f" style="margin:4px 0 0">Start from</label>
+          <select class="t" id="dpBase"><option value="">Blank paper</option>${Object.entries(window.SSB_SCENES||{}).map(([k,v]) => `<option value="${k}" ${k===baseScene?'selected':''}>${esc(v.name)}</option>`).join('')}</select>` : ''}
+      </div>
+      <div class="draw-stage"><div class="draw-board ${mode === 'sticker' ? 'checker' : ''}" id="dpBoard"><canvas id="dpBase2" width="${W}" height="${H}"></canvas><canvas id="dpInk" width="${W}" height="${H}"></canvas></div></div>
+    </div>`;
+  document.body.appendChild(el);
+  const board = $('#dpBoard', el), ink = $('#dpInk', el), base = $('#dpBase2', el);
+  const ctx = ink.getContext('2d'), bctx = base.getContext('2d');
+  let color = PEN_COLORS[0], width = 14, tool = 'pen', drawing = false, last = null, history = [], dirty = false;
+
+  function fit(){
+    const stage = $('.draw-stage', el).getBoundingClientRect();
+    const scale = Math.min(stage.width / W, stage.height / H);
+    board.style.width = Math.floor(W * scale) + 'px'; board.style.height = Math.floor(H * scale) + 'px';
+  }
+  fit(); window.addEventListener('resize', fit);
+
+  function drawBase(key){
+    bctx.clearRect(0,0,W,H);
+    if (mode !== 'place') return;
+    bctx.fillStyle = '#fff'; bctx.fillRect(0,0,W,H);
+    if (!key) return;
+    const img = new Image();
+    img.onload = () => { bctx.drawImage(img, 0, 0, W, H); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sceneSVGFull(key).replace('<svg ', `<svg width="${W}" height="${H}" `));
+  }
+  drawBase(baseScene);
+  const baseSel = $('#dpBase', el); if (baseSel) baseSel.onchange = () => drawBase(baseSel.value);
+
+  function snap(){ history.push(ctx.getImageData(0,0,W,H)); if (history.length > 25) history.shift(); }
+  function pos(e){ const r = ink.getBoundingClientRect(); return { x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height }; }
+  function stroke(a, b){
+    ctx.globalCompositeOperation = tool === 'erase' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = color; ctx.lineWidth = tool === 'erase' ? width * 2 : width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ink.addEventListener('pointerdown', e => { e.preventDefault(); ink.setPointerCapture(e.pointerId); snap(); drawing = true; dirty = true; last = pos(e); stroke(last, {x:last.x+.1, y:last.y+.1}); });
+  ink.addEventListener('pointermove', e => { if (!drawing) return; const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of pts) { const p2 = pos(ev); stroke(last, p2); last = p2; } });
+  const end = () => { drawing = false; };
+  ink.addEventListener('pointerup', end); ink.addEventListener('pointercancel', end);
+
+  el.querySelectorAll('.sw').forEach(b => b.onclick = () => { color = b.dataset.c; tool = 'pen'; el.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); el.querySelectorAll('.tl').forEach(x => x.classList.toggle('on', x.dataset.tool === 'pen')); });
+  el.querySelectorAll('.sz').forEach(b => b.onclick = () => { width = +b.dataset.w; el.querySelectorAll('.sz').forEach(x => x.classList.toggle('on', x === b)); });
+  el.querySelectorAll('.tl').forEach(b => b.onclick = () => { tool = b.dataset.tool; el.querySelectorAll('.tl').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#dpUndo', el).onclick = () => { const h = history.pop(); if (h) ctx.putImageData(h, 0, 0); };
+  $('#dpClear', el).onclick = () => { if (!confirm('Start over? This clears your drawing.')) return; snap(); ctx.clearRect(0,0,W,H); };
+  const close = () => { window.removeEventListener('resize', fit); el.remove(); };
+  $('#dpCancel', el).onclick = () => { if (dirty && !confirm('Close without saving your drawing?')) return; close(); };
+
+  $('#dpSave', el).onclick = () => {
+    if (!dirty && !(baseSel && baseSel.value)) return toast('Draw something first!');
+    const name = $('#dpName', el).value.trim() || (mode === 'place' ? 'My place' : 'My drawing');
+    let src;
+    if (mode === 'place') {
+      const out = document.createElement('canvas'); out.width = W; out.height = H;
+      const o = out.getContext('2d'); o.drawImage(base, 0, 0); o.drawImage(ink, 0, 0);
+      src = out.toDataURL('image/jpeg', .85);
+    } else {
+      // trim empty space around the drawing
+      const d = ctx.getImageData(0,0,W,H).data; let x0=W, y0=H, x1=-1, y1=-1;
+      for (let y=0; y<H; y+=2) for (let x=0; x<W; x+=2) if (d[(y*W+x)*4+3] > 8) { if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y; }
+      if (x1 < 0) return toast('Draw something first!');
+      const pad = 12; x0 = Math.max(0,x0-pad); y0 = Math.max(0,y0-pad); x1 = Math.min(W,x1+pad); y1 = Math.min(H,y1+pad);
+      const cw = x1-x0, ch = y1-y0, sc = Math.min(1, 500 / Math.max(cw, ch));
+      const out = document.createElement('canvas'); out.width = Math.round(cw*sc); out.height = Math.round(ch*sc);
+      out.getContext('2d').drawImage(ink, x0, y0, cw, ch, 0, 0, out.width, out.height);
+      src = out.toDataURL('image/png');
+    }
+    const item = { id: uid(), kind: mode === 'place' ? 'place' : 'sticker', src, alt: name, created: Date.now() };
+    drawings.unshift(item);
+    if (!saveDrawings()) { drawings.shift(); }
+    close(); onSave && onSave(item); toast('Drawing saved');
+  };
 }
 
 /* ---------------- Google Drive photo connector ---------------- */
