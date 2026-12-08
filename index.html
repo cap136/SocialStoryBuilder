@@ -93,6 +93,7 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .pic img{max-width:108px;max-height:108px;object-fit:contain}
 .pic .x{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:.8rem;line-height:1;display:grid;place-items:center}
 .pic .x:hover{color:var(--warn);border-color:var(--warn)}
+.pic .lock{position:absolute;left:4px;bottom:4px;font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 6px}
 .addpic{width:120px;height:120px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.88rem;font-weight:700}
 .addpic .plus{font-size:1.6rem;line-height:1}
 .addpic:hover{background:var(--accent-soft)}
@@ -189,6 +190,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <header class="top">
   <h1 id="homeLink" title="All stories"><span class="logo">📖</span> Social Story Builder</h1>
   <div class="spacer"></div>
+  <button class="btn ghost small" id="btnDrive" title="Connect a private Google Drive folder of student photos">🔒 Drive photos</button>
   <button class="btn ghost small" id="btnImport" title="Open a story file someone shared, or a backup">⬆ Import</button>
   <button class="btn ghost small" id="btnBackup" title="Download every story as one backup file">⬇ Back up all</button>
   <input type="file" id="importFile" accept=".json,application/json" class="hidden">
@@ -207,6 +209,9 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 
 const STORE_KEY = 'ssb.stories.v1';
 const RECENT_KEY = 'ssb.recentPics.v1';
+const DRIVE_KEY = 'ssb.driveConnector.v1';
+const isPrivate = im => im && (im.source === 'drive' || im.source === 'upload');
+function driveUrl(){ try { return localStorage.getItem(DRIVE_KEY) || ''; } catch(e) { return ''; } }
 const ARASAAC_CREDIT = 'Pictographic symbols: Sergio Palao. Origin: ARASAAC (https://arasaac.org). License: CC BY-NC-SA. Owner: Government of Aragón (Spain).';
 
 const SENTENCE_TYPES = [
@@ -305,6 +310,8 @@ function newStory(tpl){
   stories.unshift(s); save(); return s;
 }
 function getStory(id){ return stories.find(s => s.id === id); }
+function hasPrivate(s){ return s.pages.some(p => (p.imgs||[]).some(isPrivate)); }
+function stripPrivate(s){ const c = JSON.parse(JSON.stringify(s)); c.pages.forEach(p => p.imgs = (p.imgs||[]).filter(im => !isPrivate(im))); return c; }
 function touch(s){ s.updated = Date.now(); saveSoon(); }
 function personalize(text, s){ return (text||'').replace(/\{name\}/gi, s.student || 'I'); }
 
@@ -402,6 +409,7 @@ function renderEditor(){
             </div>
             <button class="btn" id="autofill">✨ Fill empty pictures</button>
             <button class="btn" id="dl">⬇ Download story file</button>
+            <button class="btn ${hasPrivate(s) ? '' : 'hidden'}" id="rmPrivate" title="Take student photos out of this story on this device">🔒 Remove student photos</button>
             <button class="btn" id="dup">⧉ Make a copy</button>
             <button class="btn danger" id="del">Delete story</button>
           </div>
@@ -422,7 +430,15 @@ function renderEditor(){
   $('#present').onclick = () => present(s);
   $('#print').onclick = () => printStory(s, +$('#perSheet').value);
   $('#autofill').onclick = () => autoFill(s);
-  $('#dl').onclick = () => download(safeName(s.title) + '.story.json', JSON.stringify({app:'SocialStoryBuilder', version:1, stories:[s]}, null, 1));
+  $('#dl').onclick = () => {
+    let out = s;
+    if (hasPrivate(s) && confirm('This story has student photos (🔒).\n\nOK = leave the student photos out of the file (safer for sharing).\nCancel = keep them in the file (only for your own backup).')) out = stripPrivate(s);
+    download(safeName(s.title) + '.story.json', JSON.stringify({app:'SocialStoryBuilder', version:1, stories:[out]}, null, 1));
+  };
+  const rp = $('#rmPrivate'); if (rp) rp.onclick = () => {
+    if (!confirm('Remove every student photo (🔒) from this story on this device? The photos stay in your Drive folder.')) return;
+    const clean = stripPrivate(s); s.pages = clean.pages; touch(s); save(); renderEditor(); toast('Student photos removed from this device');
+  };
   $('#dup').onclick = () => { const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.title = s.title + ' (copy)'; c.updated = Date.now(); c.pages.forEach(p=>p.id=uid()); stories.unshift(c); save(); location.hash = '#/story/' + c.id; toast('Copy made'); };
   $('#del').onclick = () => { if (confirm(`Delete "${s.title}"? This can't be undone unless you downloaded a story file.`)) { stories = stories.filter(x => x.id !== s.id); save(); location.hash = '#/'; } };
   $('#addPage').onclick = () => { s.pages.push({id:uid(), text:'', type:'', hint:'', imgs:[]}); touch(s); renderPages(s); const cards = document.querySelectorAll('.page-card'); cards[cards.length-1].scrollIntoView({behavior:'smooth', block:'center'}); cards[cards.length-1].querySelector('textarea').focus(); };
@@ -441,6 +457,7 @@ function refreshRatio(s){
 
 function renderPages(s){
   const wrap = $('#pages');
+  const rpb = $('#rmPrivate'); if (rpb) rpb.classList.toggle('hidden', !hasPrivate(s));
   wrap.innerHTML = s.pages.map((p, i) => `
     <div class="page-card" data-i="${i}">
       <div class="pc-head">
@@ -455,7 +472,7 @@ function renderPages(s){
       </div>
       <div class="pc-body">
         <div class="pics">
-          ${(p.imgs||[]).map((im, j) => `<div class="pic"><img src="${esc(im.src)}" alt="${esc(im.alt||'')}" title="${esc(im.alt||'')}"><button class="x" data-act="rmimg" data-j="${j}" title="Remove picture">✕</button></div>`).join('')}
+          ${(p.imgs||[]).map((im, j) => `<div class="pic"><img src="${esc(im.src)}" alt="${esc(im.alt||'')}" title="${esc(im.alt||'')}">${isPrivate(im) ? '<span class="lock" title="Private photo: kept only on this device">🔒</span>' : ''}<button class="x" data-act="rmimg" data-j="${j}" title="Remove picture">✕</button></div>`).join('')}
           ${(p.imgs||[]).length < 3 ? `<button class="addpic" data-act="addimg"><span class="plus">＋</span>Add picture</button>` : ''}
         </div>
         <div class="pc-text">
@@ -490,6 +507,7 @@ const SOURCES = {
   emoji:   { label:'Emoji & feelings', note:'Colorful emoji from open-source sets (Fluent Emoji, OpenMoji, Noto). Try words like “face”, “bus”, “school”.' },
   icons:   { label:'Simple icons', note:'Line icons from open-source icon sets via Iconify. Good for small symbols.' },
   photos:  { label:'Photos', note:'Creative Commons photos from Openverse. Each photo’s credit is saved and printed. Check the license before sharing widely.' },
+  drive:   { label:'🔒 Drive photos', note:'Photos from your private Google Drive folder. They stay private in Drive; a copy is kept only inside this story on this device.' },
   upload:  { label:'My photos', note:'Use your own photos — a picture of the real place or person often works best. They stay on this device.' },
   recent:  { label:'Recently used', note:'' },
 };
@@ -566,10 +584,27 @@ let searchSeq = 0;
 async function runPicker(){
   const body = $('#pkBody'), note = $('#pkNote'), src = pickerState.src;
   note.textContent = SOURCES[src].note || '';
-  $('#pkSearchRow').classList.toggle('hidden', src === 'upload' || src === 'recent');
+  $('#pkSearchRow').classList.toggle('hidden', src === 'upload' || src === 'recent' || src === 'drive');
   if (src === 'recent') {
     body.innerHTML = recentPics.length ? `<div class="results">${recentPics.map((r,i) => `<button class="res" data-i="${i}"><img src="${esc(r.src)}" alt=""><small>${esc(r.alt||'')}</small></button>`).join('')}</div>` : '<div class="status">Pictures you add will show up here.</div>';
     body.querySelectorAll('.res').forEach(b => b.onclick = () => pick(recentPics[+b.dataset.i]));
+    return;
+  }
+  if (src === 'drive') {
+    const url = driveUrl();
+    body.innerHTML = url ? `
+      <div class="drop">
+        <p style="font-size:1.05rem;margin-top:0"><b>Pick a photo from your private Drive folder</b></p>
+        <button class="btn primary" id="openDrive">📂 Open my Drive photos</button>
+        <p class="help" style="margin-top:14px">A small window opens. Sign in to Google if it asks, then click a photo. If nothing opens, allow pop-ups for this site.</p>
+      </div>` : `
+      <div class="drop">
+        <p style="font-size:1.05rem;margin-top:0"><b>No Drive folder connected yet</b></p>
+        <p class="help">Set up the photo connector once (about 5 minutes) and your student photos stay in your own private Google Drive.</p>
+        <button class="btn primary" id="setupDrive">Connect a Drive folder</button>
+      </div>`;
+    if (url) $('#openDrive').onclick = () => openDrivePopup();
+    else $('#setupDrive').onclick = () => { pickerState.close(); openDriveSettings(); };
     return;
   }
   if (src === 'upload') {
@@ -606,17 +641,72 @@ async function runPicker(){
   }
 }
 
+/* ---------------- Google Drive photo connector ---------------- */
+let drivePopup = null;
+function openDrivePopup(){
+  const url = driveUrl(); if (!url) return openDriveSettings();
+  drivePopup = window.open(url + (url.includes('?') ? '&' : '?') + 'origin=' + encodeURIComponent(location.origin), 'ssbDrivePhotos', 'width=920,height=720');
+  if (!drivePopup) toast('Your browser blocked the window. Allow pop-ups for this site and try again.', 4500);
+}
+window.addEventListener('message', async e => {
+  const d = e.data;
+  if (!d || d.type !== 'ssb-drive-photo' || typeof d.dataUrl !== 'string') return;
+  if (!/^https:\/\/[\w.-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
+  if (!/^data:image\//.test(d.dataUrl)) return;
+  if (!pickerState.onPick || !document.getElementById('picker')) return toast('Open “Add picture” on a page first, then choose the photo again.', 4000);
+  try { const src = await shrinkImage(d.dataUrl); pick({src, alt:String(d.name||'').slice(0,80), source:'drive', credit:''}); toast('Photo added'); }
+  catch(err) { toast('That photo could not be added'); }
+});
+
+function openDriveSettings(){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  const cur = driveUrl();
+  bg.innerHTML = `
+    <div class="modal" style="width:min(640px,100%)">
+      <div class="m-head"><h3>🔒 Student photos from Google Drive</h3><button class="btn ghost small" id="dsClose">✕</button></div>
+      <div class="m-body" style="padding-top:12px">
+        <p style="margin-top:0">Keep student photos in a <b>private</b> Google Drive folder. A small Google Apps Script in <b>your</b> account lets this site show them to you only after you sign in to Google. Nothing is made public and no photos are stored on GitHub.</p>
+        <ol style="padding-left:20px;margin:0 0 12px">
+          <li>Make a Drive folder for photos (optional: one subfolder per student).</li>
+          <li>Set up the connector using the <a href="https://github.com/cap136/SocialStoryBuilder/blob/main/connector/SETUP.md" target="_blank" rel="noopener">step-by-step guide</a>.</li>
+          <li>Paste the web app link that ends in <b>/exec</b> here.</li>
+        </ol>
+        <label class="f">Connector link</label>
+        <input class="t" id="dsUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(cur)}">
+        <p class="help">This link is saved only in this browser. It is not a password: Google still asks who you are before showing any photo.</p>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" id="dsSave">Save</button>
+          ${cur ? '<button class="btn" id="dsTest">Test it</button><button class="btn danger" id="dsClear">Disconnect</button>' : ''}
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.onclick = e => { if (e.target === bg) close(); };
+  $('#dsClose').onclick = close;
+  $('#dsSave').onclick = () => {
+    const u = $('#dsUrl').value.trim();
+    if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u)) return toast('Paste the web app link that starts with https://script.google.com/macros/s/ and ends with /exec', 5000);
+    try { localStorage.setItem(DRIVE_KEY, u); } catch(e) {}
+    toast('Drive folder connected'); close();
+  };
+  const t = $('#dsTest'); if (t) t.onclick = () => openDrivePopup();
+  const c = $('#dsClear'); if (c) c.onclick = () => { try { localStorage.removeItem(DRIVE_KEY); } catch(e) {} toast('Disconnected'); close(); };
+}
+$('#btnDrive').onclick = openDriveSettings;
+
 function shrinkImage(file, max=900){
   return new Promise((resolve, reject) => {
-    const img = new Image(); const url = URL.createObjectURL(file);
+    const isStr = typeof file === 'string';
+    const img = new Image(); const url = isStr ? file : URL.createObjectURL(file);
     img.onload = () => {
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(file.type === 'image/png' && file.size < 200000 ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82));
+      if (!isStr) URL.revokeObjectURL(url);
+      resolve(!isStr && file.type === 'image/png' && file.size < 200000 ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); toast('That picture could not be opened'); };
+    img.onerror = () => { if (!isStr) URL.revokeObjectURL(url); reject(new Error('bad image')); toast('That picture could not be opened'); };
     img.src = url;
   });
 }
@@ -709,6 +799,7 @@ function printStory(s, n){
 /* ---------------- import / backup ---------------- */
 $('#btnBackup').onclick = () => {
   if (!stories.length) return toast('No stories to back up yet');
+  if (stories.some(hasPrivate) && !confirm('Some stories have student photos (🔒), and this backup file will include them. Keep the file somewhere private. Continue?')) return;
   download(`Social Stories backup ${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({app:'SocialStoryBuilder', version:1, stories}, null, 1));
 };
 $('#btnImport').onclick = () => $('#importFile').click();

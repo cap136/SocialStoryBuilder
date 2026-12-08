@@ -12,6 +12,7 @@ Build social stories page by page, add pictures, then present them on screen or 
 - **{name}:** type `{name}` in any page and it is replaced with the student's name
 - **Present mode:** full screen, arrow keys or swipe, read aloud
 - **Print:** 1, 2 or 4 story pages per sheet, with picture credits added automatically
+- **🔒 Drive photos:** connect a private Google Drive folder of student photos (see [connector/SETUP.md](connector/SETUP.md))
 - **Save and share:** stories are saved in the browser; download a story file to back it up or share it, and import it on another device
 
 ## Picture licenses

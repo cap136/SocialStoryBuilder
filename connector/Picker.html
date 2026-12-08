@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f6f4ef;color:#26313b}
+  header{background:#fff;border-bottom:1px solid #e3ded4;padding:12px 16px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:1.05rem;margin:0;flex:1}
+  .lock{font-size:.8rem;color:#3f7d74;background:#e3f0ed;padding:3px 10px;border-radius:999px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
+  .chip{border:1px solid #e3ded4;background:#fff;border-radius:999px;padding:6px 14px;font-size:.9rem;cursor:pointer}
+  .chip.on{background:#3f7d74;color:#fff;border-color:#3f7d74}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:14px 16px}
+  .ph{border:1px solid #e3ded4;border-radius:12px;background:#fff;padding:8px;cursor:pointer;text-align:center}
+  .ph:hover{border-color:#3f7d74;background:#e3f0ed}
+  .ph img{width:110px;height:110px;object-fit:cover;border-radius:8px;background:#eee}
+  .ph small{display:block;font-size:.75rem;color:#6b7680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg{padding:30px 16px;text-align:center;color:#6b7680}
+  .more{display:block;margin:0 auto 20px;border:1px solid #e3ded4;background:#fff;border-radius:10px;padding:8px 16px;cursor:pointer}
+  .err{color:#b5562f}
+</style>
+</head>
+<body>
+<header><h1 id="title">Student Photos</h1><span class="lock">🔒 Private Drive folder</span></header>
+<div class="chips" id="chips"></div>
+<div id="out"><div class="msg">Loading your folder…</div></div>
+
+<script>
+  var ORIGIN = <?!= JSON.stringify(origin) ?>;
+  var state = { folder:'', page:0, files:[] };
+  var out = document.getElementById('out');
+
+  function opener(){ try { return window.top.opener; } catch(e) { return null; } }
+
+  if (!ORIGIN) {
+    out.innerHTML = '<div class="msg err">Open this from the Social Story Builder (Add picture → Drive photos).</div>';
+  } else if (!opener()) {
+    out.innerHTML = '<div class="msg err">This window lost its connection to the Social Story Builder. Close it and press “Open my Drive photos” again.</div>';
+  } else {
+    google.script.run.withSuccessHandler(showFolders).withFailureHandler(fail).getFolders();
+  }
+
+  function fail(e){ out.innerHTML = '<div class="msg err">' + esc(e && e.message || e) + '</div>'; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function showFolders(info){
+    document.getElementById('title').textContent = info.name;
+    var chips = document.getElementById('chips');
+    var all = [{id:'', name: info.subfolders.length ? 'Main folder' : info.name}].concat(info.subfolders);
+    chips.innerHTML = info.subfolders.length ? all.map(function(f){ return '<button class="chip" data-id="'+f.id+'">'+esc(f.name)+'</button>'; }).join('') : '';
+    Array.prototype.forEach.call(chips.querySelectorAll('.chip'), function(c){ c.onclick = function(){ load(c.dataset.id); }; });
+    load(info.subfolders.length ? info.subfolders[0].id : '');
+  }
+
+  function load(folderId){
+    state = { folder: folderId, page: 0, files: [] };
+    Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c.dataset.id === folderId); });
+    out.innerHTML = '<div class="msg">Loading photos…</div>';
+    fetchPage();
+  }
+
+  function fetchPage(){
+    google.script.run.withSuccessHandler(function(res){
+      state.files = state.files.concat(res.files);
+      render(res.more, res.total);
+    }).withFailureHandler(fail).listImages(state.folder, state.page);
+  }
+
+  function render(more, total){
+    if (!state.files.length) { out.innerHTML = '<div class="msg">No photos in this folder yet. Add JPG, PNG or iPhone photos to it in Google Drive.</div>'; return; }
+    out.innerHTML = '<div class="grid">' + state.files.map(function(f, i){
+      return '<div class="ph" data-i="'+i+'">' + (f.thumb ? '<img src="'+f.thumb+'" alt="">' : '<div style="height:110px"></div>') + '<small>'+esc(f.name)+'</small></div>';
+    }).join('') + '</div>' + (more ? '<button class="more" id="more">Show more (' + (total - state.files.length) + ' left)</button>' : '');
+    Array.prototype.forEach.call(out.querySelectorAll('.ph'), function(el){ el.onclick = function(){ choose(state.files[+el.dataset.i], el); }; });
+    var m = document.getElementById('more'); if (m) m.onclick = function(){ state.page++; m.textContent = 'Loading…'; fetchPage(); };
+  }
+
+  function choose(f, el){
+    el.style.opacity = .5;
+    el.querySelector('small').textContent = 'Adding…';
+    google.script.run.withSuccessHandler(function(img){
+      var w = opener();
+      if (!w) return fail({message:'The Social Story Builder window was closed.'});
+      w.postMessage({ type:'ssb-drive-photo', name: img.name, dataUrl: img.dataUrl }, ORIGIN);
+      out.innerHTML = '<div class="msg">✓ Added “' + esc(img.name) + '”. This window will close.</div>';
+      setTimeout(function(){ try { window.top.close(); } catch(e) {} }, 700);
+    }).withFailureHandler(function(e){ el.style.opacity = 1; fail(e); }).getImage(f.id);
+  }
+</script>
+</body>
+</html>
