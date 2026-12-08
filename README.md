@@ -6,6 +6,9 @@ Build social stories page by page, add pictures, then present them on screen or 
 
 ## What it does
 - **Starter stories** (Waiting My Turn, Fire Drill, Lunch in the Cafeteria, When Plans Change) or a blank story
+- **Place backgrounds:** 19 drawn locations (classroom, cafeteria, hallway, bus, playground, gym, bathroom, nurse, home rooms, car, store, park…) or any photo as a background
+- **Stickers:** put pictures on top of a place, then drag, resize, flip and layer them
+- **Start from a place:** a ready-made, generic story frame for any location
 - **Picture search right in the page:** ARASAAC pictograms, emoji, simple icons, Creative Commons photos, your own photos (upload or phone camera), or a pasted picture link
 - **Fill empty pictures:** each page has a picture search word; one button adds a pictogram to every empty page
 - **Sentence types** (Carol Gray): tag each page and see the describing-to-directing balance

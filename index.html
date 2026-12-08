@@ -47,6 +47,7 @@ main{max-width:1180px;margin:0 auto;padding:22px 20px 80px}
 .story-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s}
 .story-card:hover{transform:translateY(-2px)}
 .story-card .thumb{height:130px;background:#faf8f4;display:grid;place-items:center;border-bottom:1px solid var(--line)}
+.story-card .thumb svg{width:100%;height:100%;display:block}
 .story-card .thumb img{max-height:110px;max-width:85%;object-fit:contain}
 .story-card .thumb .ph{font-size:2.4rem;opacity:.35}
 .story-card .meta{padding:12px 14px}
@@ -106,6 +107,33 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .add-page{width:100%;padding:14px;border:2px dashed #b9d6cf;background:var(--accent-soft);color:var(--accent);border-radius:var(--radius);font-weight:700}
 .add-page:hover{background:#d6ebe6}
 
+/* scenes */
+.scene-edit{position:relative;width:100%;aspect-ratio:400/260;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;touch-action:none;user-select:none}
+.scene-bg{position:absolute;inset:0}
+.scene-bg svg,.scene-bg img{width:100%;height:100%;display:block;object-fit:cover}
+.stk{position:absolute;transform:translate(-50%,-50%);cursor:grab;line-height:0}
+.stk img{width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.stk.flip img{transform:scaleX(-1)}
+.stk.sel{outline:2px dashed var(--accent);outline-offset:3px;border-radius:4px}
+.stk .lk{position:absolute;left:0;bottom:0;font-size:10px;line-height:1;background:#fff;border-radius:6px;padding:2px}
+.scene-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.scene-tools .sel-tools{display:flex;gap:4px;align-items:center;padding-left:6px;border-left:1px solid var(--line)}
+.bg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bg-opt{border:2px solid var(--line);border-radius:12px;background:#fff;padding:0;overflow:hidden;text-align:center}
+.bg-opt:hover,.bg-opt.on{border-color:var(--accent)}
+.bg-opt .th{aspect-ratio:400/260}
+.bg-opt .th svg{width:100%;height:100%;display:block}
+.bg-opt span{display:block;font-size:.82rem;padding:5px}
+.place-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;box-shadow:var(--shadow)}
+.place-card:hover{border-color:var(--accent)}
+.place-card .th{aspect-ratio:400/260}
+.place-card .th svg{width:100%;height:100%;display:block}
+.place-card b{display:block;padding:8px 10px;font-size:.92rem}
+.add-bg{margin-top:8px}
+.sp-scene{position:relative;aspect-ratio:400/260;width:100%;max-width:100%;overflow:hidden;border-radius:8px;flex:0 0 auto}
+.sp-scene .scene-bg svg,.sp-scene .scene-bg img{width:100%;height:100%;object-fit:cover;display:block}
+.sp-scene .stk{cursor:default}
+
 /* modal */
 .modal-bg{position:fixed;inset:0;background:rgba(30,36,40,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--card);border-radius:18px;width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -148,6 +176,8 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .present .p-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:2vh 2vw;min-height:0}
 .present .sp-page{width:min(96vw,calc(78vh * 1.45));aspect-ratio:1.45;box-shadow:0 10px 40px rgba(0,0,0,.12);border-radius:16px;font-size:min(3.6vw,5.2vh)}
 .present .sp-pics img{max-height:38vh}
+.present .sp-scene{width:auto;height:44vh}
+.present .sp-page.l-left .sp-scene{height:auto;width:100%}
 .present .sp-page.l-left .sp-pics img{max-height:56vh}
 .present .p-nav{display:flex;justify-content:center;align-items:center;gap:16px;padding:12px}
 .present .p-nav .btn{font-size:1.1rem;padding:12px 22px}
@@ -172,6 +202,10 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
   .pr-sheet.n2 .sp-page{font-size:22pt}
   .pr-sheet.n4 .sp-page{font-size:14pt;padding:6%}
   .pr-sheet.n1 .sp-pics img{max-height:4.6in}
+  .pr-sheet.n1 .sp-scene{width:auto;height:4.9in}
+  .pr-sheet.n2 .sp-scene{width:auto;height:2.7in}
+  .pr-sheet.n4 .sp-scene{width:auto;height:1.95in}
+  .pr-sheet .sp-page.l-left .sp-scene{width:100%;height:auto}
   .pr-sheet.n2 .sp-pics img{max-height:2.4in}
   .pr-sheet.n4 .sp-pics img{max-height:1.9in}
   .pr-sheet.n4 .sp-page.l-left{flex-direction:column;text-align:center}
@@ -198,6 +232,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 
 <main id="app"></main>
 <div id="printArea"></div>
+<script src="scenes.js"></script>
 <footer class="foot">Stories are saved in this browser on this device. Use <b>Back up all</b> or <b>Download story file</b> to keep a copy or move stories to another device.</footer>
 
 <script>
@@ -236,7 +271,7 @@ const TYPE_HELP = {
 const TEMPLATES = [
   { title:'Waiting My Turn', desc:'Lines, games and talking turns',
     pages:[
-      {text:'Waiting My Turn', cover:true, hint:'wait'},
+      {text:'Waiting My Turn', cover:true, hint:'wait', scene:'classroom'},
       {text:'At school, there are lots of times when I have to wait my turn.', type:'descriptive', hint:'school'},
       {text:'I might wait in line, wait for a game, or wait to talk.', type:'descriptive', hint:'line up'},
       {text:'Waiting can feel hard. That is okay.', type:'affirmative', hint:'sad'},
@@ -247,19 +282,19 @@ const TEMPLATES = [
     ]},
   { title:'Fire Drill', desc:'Loud alarm, lining up, going outside',
     pages:[
-      {text:'Fire Drills', cover:true, hint:'fire alarm'},
+      {text:'Fire Drills', cover:true, hint:'fire alarm', scene:'hallway'},
       {text:'Sometimes my school has a fire drill.', type:'descriptive', hint:'school'},
       {text:'A fire drill is practice. It helps everyone learn how to stay safe.', type:'descriptive', hint:'safe'},
       {text:'The fire alarm is very loud. Some kids do not like the loud sound.', type:'descriptive', hint:'loud'},
       {text:'I can cover my ears or wear my headphones.', type:'directive', hint:'cover ears'},
-      {text:'I will try to walk with my class and line up outside.', type:'directive', hint:'line up'},
+      {text:'I will try to walk with my class and line up outside.', type:'directive', hint:'line up', scene:'outside'},
       {text:'My teacher will stay with us and keep us safe.', type:'cooperative', hint:'teacher'},
       {text:'When the drill is over, we walk back to our classroom. Practice is all done!', type:'descriptive', hint:'classroom'},
     ]},
   { title:'Lunch in the Cafeteria', desc:'Line, tray, seat, noise',
     pages:[
-      {text:'Lunch in the Cafeteria', cover:true, hint:'lunch'},
-      {text:'Every day, my class goes to the cafeteria to eat lunch.', type:'descriptive', hint:'cafeteria'},
+      {text:'Lunch in the Cafeteria', cover:true, hint:'lunch', scene:'cafeteria'},
+      {text:'Every day, my class goes to the cafeteria to eat lunch.', type:'descriptive', hint:'cafeteria', scene:'cafeteria'},
       {text:'Lots of kids eat lunch at the same time, so it can be noisy.', type:'descriptive', hint:'noise'},
       {text:'I get my lunch and find my seat.', type:'descriptive', hint:'tray'},
       {text:'I can talk to my friends using a quiet voice.', type:'directive', hint:'talk'},
@@ -269,7 +304,7 @@ const TEMPLATES = [
     ]},
   { title:'When Plans Change', desc:'Schedule changes and surprises',
     pages:[
-      {text:'When Plans Change', cover:true, hint:'change'},
+      {text:'When Plans Change', cover:true, hint:'change', scene:'classroom'},
       {text:'I like to know what is going to happen in my day.', type:'descriptive', hint:'schedule'},
       {text:'Sometimes plans change. A special can be cancelled, or we might have a visitor.', type:'descriptive', hint:'change'},
       {text:'Changes can feel surprising or upsetting. Lots of people feel that way.', type:'affirmative', hint:'surprised'},
@@ -278,6 +313,34 @@ const TEMPLATES = [
       {text:'Most of the time, the new plan turns out okay.', type:'affirmative', hint:'okay'},
     ]},
 ];
+
+/* generic "place" story: same frame for any location */
+function placeStory(key){
+  const sc = (window.SSB_SCENES||{})[key]; const name = sc ? sc.name : 'New Place';
+  const SPECIAL = {
+    car:['Riding in the Car','In the car','Sometimes I ride in the car.'],
+    bus:['Riding the School Bus','On the bus','Sometimes I ride the school bus.'],
+    outside:['Lining Up Outside','Outside','Sometimes my class lines up outside.'],
+    school:['Arriving at School','At school','Every school day, I arrive at school.'],
+    kitchen:['In the Kitchen','In the kitchen','Sometimes I am in the kitchen.','Being in the kitchen is okay.'],
+    bedroom:['In My Bedroom','In my bedroom','Every night, I go to my bedroom.','Going to my bedroom is okay.'],
+    livingroom:['In the Living Room','In the living room','Sometimes I am in the living room.','Being in the living room is okay.'],
+  };
+  const low = name.toLowerCase();
+  const [title, at, first, okLine] = SPECIAL[key] || [`Going to the ${name}`, `At the ${low}`, `Sometimes I go to the ${low}.`];
+  const atLow = at.charAt(0).toLowerCase() + at.slice(1);
+  const P = (text, type, hint) => ({text, type, hint, scene:key});
+  return { title, pages:[
+    {text:title, cover:true, hint:'', scene:key},
+    P(first, 'descriptive', ''),
+    P(`${at}, I might see ____.`, 'descriptive', ''),
+    P(`${at}, I might hear ____.`, 'descriptive', 'listen'),
+    P(`Other people ${atLow} are ____. They feel ____.`, 'perspective', 'people'),
+    P(`I can ____.`, 'directive', ''),
+    P(`If I need help, I can ask ____.`, 'cooperative', 'help'),
+    P(okLine || `${title.charAt(0) + title.slice(1).toLowerCase()} is okay.`, 'affirmative', 'happy'),
+  ]};
+}
 
 /* ---------------- storage ---------------- */
 let stories = load(STORE_KEY, []);
@@ -304,14 +367,14 @@ function newStory(tpl){
     id: uid(), title: tpl ? tpl.title : 'My New Story', student:'', author:'',
     font:'Atkinson Hyperlegible', size:'m', layout:'top', border:true, readAloud:true,
     updated: Date.now(),
-    pages: tpl ? tpl.pages.map(p => ({ id:uid(), text:p.text, type:p.type||'', hint:p.hint||'', cover:!!p.cover, imgs:[] }))
+    pages: tpl ? tpl.pages.map(p => ({ id:uid(), text:p.text, type:p.type||'', hint:p.hint||'', cover:!!p.cover, imgs:[], bg: p.scene ? {kind:'scene', key:p.scene} : null }))
                : [ {id:uid(), text:'My New Story', cover:true, type:'', hint:'', imgs:[]}, {id:uid(), text:'', type:'descriptive', hint:'', imgs:[]} ]
   };
   stories.unshift(s); save(); return s;
 }
 function getStory(id){ return stories.find(s => s.id === id); }
-function hasPrivate(s){ return s.pages.some(p => (p.imgs||[]).some(isPrivate)); }
-function stripPrivate(s){ const c = JSON.parse(JSON.stringify(s)); c.pages.forEach(p => p.imgs = (p.imgs||[]).filter(im => !isPrivate(im))); return c; }
+function hasPrivate(s){ return s.pages.some(p => (p.imgs||[]).some(isPrivate) || isPrivate(p.bg)); }
+function stripPrivate(s){ const c = JSON.parse(JSON.stringify(s)); c.pages.forEach(p => { p.imgs = (p.imgs||[]).filter(im => !isPrivate(im)); if (isPrivate(p.bg)) p.bg = null; }); return c; }
 function touch(s){ s.updated = Date.now(); saveSoon(); }
 function personalize(text, s){ return (text||'').replace(/\{name\}/gi, s.student || 'I'); }
 
@@ -328,6 +391,7 @@ $('#homeLink').onclick = () => { location.hash = '#/'; };
 
 /* ---------------- library view ---------------- */
 function firstImg(s){ for (const p of s.pages) if (p.imgs && p.imgs[0]) return p.imgs[0].src; return ''; }
+function firstScene(s){ const p = s.pages.find(p => p.bg && p.bg.kind === 'scene'); return p ? p.bg.key : ''; }
 function renderLibrary(){
   const app = $('#app');
   app.innerHTML = `
@@ -337,7 +401,7 @@ function renderLibrary(){
     </div>
     ${stories.length ? `<div class="grid">${stories.map(s => `
       <div class="story-card" data-id="${s.id}">
-        <div class="thumb">${firstImg(s) ? `<img src="${esc(firstImg(s))}" alt="">` : `<div class="ph">📖</div>`}</div>
+        <div class="thumb" ${firstScene(s) ? 'style="padding:0;display:block;overflow:hidden"' : ''}>${firstScene(s) ? sceneSVGFull(firstScene(s)) : firstImg(s) ? `<img src="${esc(firstImg(s))}" alt="">` : `<div class="ph">📖</div>`}</div>
         <div class="meta"><b>${esc(s.title || 'Untitled')}</b><span>${s.pages.length} pages${s.student ? ' · ' + esc(s.student) : ''} · ${fmtDate(s.updated)}</span></div>
       </div>`).join('')}</div>`
       : `<div class="empty">No stories yet. Start with a blank story or one of the starters below.</div>`}
@@ -345,10 +409,15 @@ function renderLibrary(){
     <div class="grid">${TEMPLATES.map((t,i) => `
       <div class="tpl-card" data-tpl="${i}"><b>${esc(t.title)}</b><span>${esc(t.desc)} · ${t.pages.length} pages</span></div>`).join('')}
     </div>
+    <div class="section-label">Start from a place</div>
+    <p class="help" style="margin:-4px 0 10px">A ready-made story frame with the place as the background on every page. Fill in the blanks, then add pictures as stickers.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">${Object.entries(window.SSB_SCENES||{}).map(([k,v]) => `
+      <div class="place-card" data-place="${k}"><div class="th">${sceneSVGFull(k)}</div><b>${esc(v.name)}</b></div>`).join('')}</div>
     <p class="help" style="margin-top:12px">Starters come with the text and a picture search word for each page. Open one and press <b>Fill empty pictures</b> to add pictures automatically, then change anything you like.</p>`;
   $('#btnNew').onclick = () => { const s = newStory(); location.hash = '#/story/' + s.id; };
   app.querySelectorAll('.story-card').forEach(el => el.onclick = () => location.hash = '#/story/' + el.dataset.id);
   app.querySelectorAll('.tpl-card').forEach(el => el.onclick = () => { const s = newStory(TEMPLATES[+el.dataset.tpl]); location.hash = '#/story/' + s.id; });
+  app.querySelectorAll('.place-card').forEach(el => el.onclick = () => { const s = newStory(placeStory(el.dataset.place)); location.hash = '#/story/' + s.id; });
 }
 
 /* ---------------- editor view ---------------- */
@@ -471,10 +540,10 @@ function renderPages(s){
         <button class="btn ghost small danger" data-act="remove" title="Delete page">🗑</button>
       </div>
       <div class="pc-body">
-        <div class="pics">
+        ${p.bg ? sceneEditorHTML(p) : `<div><div class="pics">
           ${(p.imgs||[]).map((im, j) => `<div class="pic"><img src="${esc(im.src)}" alt="${esc(im.alt||'')}" title="${esc(im.alt||'')}">${isPrivate(im) ? '<span class="lock" title="Private photo: kept only on this device">🔒</span>' : ''}<button class="x" data-act="rmimg" data-j="${j}" title="Remove picture">✕</button></div>`).join('')}
           ${(p.imgs||[]).length < 3 ? `<button class="addpic" data-act="addimg"><span class="plus">＋</span>Add picture</button>` : ''}
-        </div>
+        </div><button class="btn small add-bg" data-act="bg">🏞 Add a place background</button></div>`}
         <div class="pc-text">
           <textarea data-act="text" placeholder="${p.cover ? 'Story title for the cover' : 'Write what happens on this page…'}">${esc(p.text)}</textarea>
           <div class="hint"><span>Picture search word</span><input data-act="hint" value="${esc(p.hint||'')}" placeholder="e.g. line up"></div>
@@ -495,10 +564,117 @@ function renderPages(s){
       else if (act === 'copy') { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.cover = false; s.pages.splice(i+1, 0, c); }
       else if (act === 'remove') { if (s.pages.length === 1) return toast('A story needs at least one page'); if ((p.text || p.imgs.length) && !confirm('Delete this page?')) return; s.pages.splice(i, 1); }
       else if (act === 'rmimg') { p.imgs.splice(+b.dataset.j, 1); }
-      else if (act === 'addimg') { return openPicker(p.hint || '', im => { p.imgs.push(im); touch(s); renderPages(s); }); }
+      else if (act === 'addimg') { return openPicker(p.hint || '', im => { if (p.bg) placeSticker(p, im); p.imgs.push(im); touch(s); renderPages(s); }); }
+      else if (act === 'bg') { return openBgPicker(s, p); }
+      else if (act === 'nobg') { p.bg = null; }
+      else if (act === 'bigger' || act === 'smaller' || act === 'flip' || act === 'rmsel' || act === 'front') {
+        const j = selSticker[p.id]; const im = p.imgs[j]; if (!im) return;
+        if (act === 'bigger') im.w = Math.min(95, (im.w||28) + 5);
+        if (act === 'smaller') im.w = Math.max(6, (im.w||28) - 5);
+        if (act === 'flip') im.flip = !im.flip;
+        if (act === 'front') { p.imgs.splice(j,1); p.imgs.push(im); selSticker[p.id] = p.imgs.length-1; }
+        if (act === 'rmsel') { p.imgs.splice(j,1); selSticker[p.id] = -1; }
+      }
       touch(s); renderPages(s); refreshRatio(s);
     });
+    const se = card.querySelector('.scene-edit'); if (se) wireScene(se, s, p);
   });
+}
+
+/* ---------------- scenes & stickers ---------------- */
+const selSticker = {};
+function placeSticker(p, im){
+  const n = p.imgs.length;
+  im.x = [50, 30, 70, 40, 60, 20, 80, 50][n % 8]; im.y = [62, 66, 66, 45, 45, 70, 70, 35][n % 8];
+  im.w = im.source === 'upload' || im.source === 'drive' || im.source === 'openverse' ? 30 : 24;
+}
+function bgHTML(bg){
+  if (!bg) return '';
+  if (bg.kind === 'scene') return `<div class="scene-bg">${sceneSVGFull(bg.key)}</div>`;
+  return `<div class="scene-bg"><img src="${esc(bg.src)}" alt=""></div>`;
+}
+function stickerHTML(im, j, sel, edit){
+  return `<div class="stk ${im.flip?'flip':''} ${sel?'sel':''}" data-j="${j}" style="left:${im.x??50}%;top:${im.y??60}%;width:${im.w??24}%"><img src="${esc(im.src)}" alt="${esc(im.alt||'')}" draggable="false">${edit && isPrivate(im) ? '<span class="lk">🔒</span>' : ''}</div>`;
+}
+function sceneEditorHTML(p){
+  const sel = selSticker[p.id] ?? -1;
+  return `<div>
+    <div class="scene-edit">${bgHTML(p.bg)}${(p.imgs||[]).map((im,j) => stickerHTML(im, j, j===sel, true)).join('')}</div>
+    <div class="scene-tools">
+      ${(p.imgs||[]).length < 8 ? '<button class="btn small" data-act="addimg">＋ Add sticker</button>' : ''}
+      <button class="btn small" data-act="bg">🏞 Change place</button>
+      <button class="btn small ghost danger" data-act="nobg" title="Remove the background">No background</button>
+      ${sel >= 0 && p.imgs[sel] ? `<span class="sel-tools">
+        <button class="btn small" data-act="smaller" title="Smaller">－</button>
+        <button class="btn small" data-act="bigger" title="Bigger">＋</button>
+        <button class="btn small" data-act="flip" title="Flip">⇋</button>
+        <button class="btn small" data-act="front" title="Bring to front">⬆</button>
+        <button class="btn small danger" data-act="rmsel" title="Remove sticker">✕</button></span>` : '<span class="help" style="margin:0">Drag stickers to move them. Tap one to resize or flip it.</span>'}
+    </div></div>`;
+}
+function wireScene(se, s, p){
+  se.querySelectorAll('.stk').forEach(el => {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const j = +el.dataset.j, im = p.imgs[j]; if (!im) return;
+      const wasSel = selSticker[p.id] === j;
+      const rect = se.getBoundingClientRect();
+      const sx = e.clientX, sy = e.clientY, ox = im.x ?? 50, oy = im.y ?? 60;
+      let moved = false;
+      el.setPointerCapture(e.pointerId);
+      const move = ev => {
+        const dx = (ev.clientX - sx) / rect.width * 100, dy = (ev.clientY - sy) / rect.height * 100;
+        if (Math.abs(dx) + Math.abs(dy) > .5) moved = true;
+        im.x = Math.max(0, Math.min(100, ox + dx)); im.y = Math.max(0, Math.min(100, oy + dy));
+        el.style.left = im.x + '%'; el.style.top = im.y + '%';
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        touch(s);
+        if (!moved || !wasSel) { selSticker[p.id] = j; renderPages(s); }
+      };
+      el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  });
+  se.addEventListener('pointerdown', e => { if (e.target.closest('.stk')) return; if ((selSticker[p.id] ?? -1) >= 0) { selSticker[p.id] = -1; renderPages(s); } });
+}
+
+function openBgPicker(s, p){
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'bgPicker';
+  const cur = p.bg && p.bg.kind === 'scene' ? p.bg.key : '';
+  bg.innerHTML = `
+    <div class="modal" role="dialog" aria-label="Choose a place">
+      <div class="m-head"><h3>🏞 Choose a place</h3><button class="btn ghost small" id="bgClose">✕ Close</button></div>
+      <div class="m-search" style="flex-wrap:wrap;align-items:center">
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bgAll"> Use on every page of this story</label>
+        <span style="flex:1"></span>
+        <button class="btn" id="bgPhoto">📷 Use a photo or picture instead</button>
+      </div>
+      <div class="m-body"><div class="bg-grid">${Object.entries(window.SSB_SCENES||{}).map(([k,v]) => `
+        <button class="bg-opt ${k===cur?'on':''}" data-k="${k}"><div class="th">${sceneSVGFull(k)}</div><span>${esc(v.name)}</span></button>`).join('')}</div></div>
+      <div class="m-note">Places are simple drawings with no words, so they work for any student. Add pictures on top as stickers. For a real place (your actual classroom), use a photo, including one from your 🔒 Drive photos.</div>
+    </div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.onclick = e => { if (e.target === bg) close(); };
+  $('#bgClose').onclick = close;
+  const apply = val => {
+    const targets = $('#bgAll').checked ? s.pages : [p];
+    targets.forEach(pg => {
+      const had = !!pg.bg; pg.bg = JSON.parse(JSON.stringify(val));
+      if (!had) { const imgs = pg.imgs || []; pg.imgs = []; imgs.forEach(im => { placeSticker(pg, im); pg.imgs.push(im); }); }
+    });
+    touch(s); close(); renderPages(s);
+  };
+  bg.querySelectorAll('.bg-opt').forEach(b => b.onclick = () => apply({kind:'scene', key:b.dataset.k}));
+  $('#bgPhoto').onclick = () => {
+    const all = $('#bgAll').checked; close();
+    openPicker('', im => {
+      const val = {kind:'img', src:im.src, alt:im.alt, source:im.source, credit:im.credit};
+      (all ? s.pages : [p]).forEach(pg => { const had = !!pg.bg; pg.bg = JSON.parse(JSON.stringify(val)); if (!had) { const imgs = pg.imgs || []; pg.imgs = []; imgs.forEach(x => { placeSticker(pg, x); pg.imgs.push(x); }); } });
+      touch(s); renderPages(s);
+    });
+  };
 }
 
 /* ---------------- picture picker ---------------- */
@@ -718,7 +894,7 @@ async function autoFill(s){
   toast('Finding pictures…');
   let added = 0;
   for (const p of todo) {
-    try { const r = await searchSource('arasaac', p.hint); if (r[0]) { p.imgs.push({src:r[0].src, alt:r[0].alt, source:'arasaac', credit:'ARASAAC'}); added++; } } catch(e) {}
+    try { const r = await searchSource('arasaac', p.hint); if (r[0]) { const im = {src:r[0].src, alt:r[0].alt, source:'arasaac', credit:'ARASAAC'}; if (p.bg) placeSticker(p, im); p.imgs.push(im); added++; } } catch(e) {}
   }
   touch(s); renderPages(s);
   toast(`Added ${added} picture${added===1?'':'s'}${skipped ? ` · ${skipped} page${skipped===1?'':'s'} need a search word` : ''}. Click ✕ to swap any you don't like.`, 4200);
@@ -729,6 +905,11 @@ const SIZE_SCALE = { s:.8, m:1, l:1.2, xl:1.45 };
 function pageHTML(s, p){
   const cls = ['sp-page', 'l-' + (s.layout || 'top'), s.border ? 'border' : '', p.cover ? 'cover' : ''].join(' ');
   const n = (p.imgs||[]).length;
+  if (p.bg) {
+    const scene = `<div class="sp-scene">${bgHTML(p.bg)}${(p.imgs||[]).map((im,j) => stickerHTML(im, j, false, false)).join('')}</div>`;
+    const by2 = p.cover && (s.author || s.student) ? `<div class="by">${s.student ? 'A story for ' + esc(s.student) : ''}${s.student && s.author ? ' · ' : ''}${s.author ? 'by ' + esc(s.author) : ''}</div>` : '';
+    return `<div class="${cls}" style="font-family:'${esc(s.font)}',sans-serif">${scene}<div class="sp-text" style="font-size:${(SIZE_SCALE[s.size]||1) * (p.cover ? 1.35 : 1)}em">${esc(personalize(p.text, s))}${by2}</div></div>`;
+  }
   const imgs = n ? `<div class="sp-pics">${p.imgs.map(im => `<img src="${esc(im.src)}" alt="${esc(im.alt||'')}" style="max-width:${Math.floor(96/n)}%">`).join('')}</div>` : '';
   const by = p.cover && (s.author || s.student) ? `<div class="by">${s.student ? 'A story for ' + esc(s.student) : ''}${s.student && s.author ? ' · ' : ''}${s.author ? 'by ' + esc(s.author) : ''}</div>` : '';
   const text = `<div class="sp-text" style="font-size:${(SIZE_SCALE[s.size]||1) * (p.cover ? 1.35 : 1)}em">${esc(personalize(p.text, s))}${by}</div>`;
@@ -736,7 +917,7 @@ function pageHTML(s, p){
 }
 function creditsFor(s){
   const set = new Set(); let arasaac = false;
-  s.pages.forEach(p => (p.imgs||[]).forEach(im => { if (im.source === 'arasaac') arasaac = true; else if (im.credit) set.add(im.credit); }));
+  s.pages.forEach(p => (p.imgs||[]).concat(p.bg && p.bg.kind === 'img' ? [p.bg] : []).forEach(im => { if (im.source === 'arasaac') arasaac = true; else if (im.credit) set.add(im.credit); }));
   const lines = []; if (arasaac) lines.push(ARASAAC_CREDIT); set.forEach(c => lines.push(c));
   return lines;
 }
