@@ -20,6 +20,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--accent)}
 .hidden{display:none!important}
+/* book view (book.html in a full-screen frame) */
+.book-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:45;background:#e9e6df}
+.story-card .meta .book-btn{float:right;margin-top:-30px}
 
 /* top bar */
 header.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
@@ -255,6 +258,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <header class="top">
   <h1 id="homeLink" title="All stories"><span class="logo">📖</span> Social Story Builder</h1>
   <div class="spacer"></div>
+  <button class="btn ghost small" id="btnSync" title="Keep stories the same on every device">☁ Sync</button>
   <button class="btn ghost small" id="btnLib" title="Shared picture library for this site">📚 Library</button>
   <button class="btn ghost small" id="btnDrive" title="Connect a private Google Drive folder of student photos">🔒 Drive photos</button>
   <button class="btn ghost small" id="btnImport" title="Open a story file someone shared, or a backup">⬆ Import</button>
@@ -265,6 +269,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <main id="app"></main>
 <div id="printArea"></div>
 <script src="scenes.js"></script>
+<script src="sync.js"></script>
 <footer class="foot">Stories are saved in this browser on this device. Use <b>Back up all</b> or <b>Download story file</b> to keep a copy or move stories to another device.</footer>
 
 <script>
@@ -382,7 +387,7 @@ let stories = load(STORE_KEY, []);
 let recentPics = load(RECENT_KEY, []);
 function load(k, fallback){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
 function save(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(stories)); }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(stories)); if (window.ssbSync) ssbSync.changed(); }
   catch(e){ toast('Storage is full — download a story file or remove some uploaded photos.', 5000); }
 }
 function saveRecent(){ try{ localStorage.setItem(RECENT_KEY, JSON.stringify(recentPics.slice(0,24))); }catch(e){} }
@@ -437,7 +442,7 @@ function renderLibrary(){
     ${stories.length ? `<div class="grid">${stories.map(s => `
       <div class="story-card" data-id="${s.id}">
         <div class="thumb" ${firstScene(s) ? 'style="padding:0;display:block;overflow:hidden"' : ''}>${firstScene(s) ? sceneSVGFull(firstScene(s)) : firstImg(s) ? `<img src="${esc(firstImg(s))}" alt="">` : `<div class="ph">📖</div>`}</div>
-        <div class="meta"><b>${esc(s.title || 'Untitled')}</b><span>${s.pages.length} pages${s.student ? ' · ' + esc(s.student) : ''} · ${fmtDate(s.updated)}</span></div>
+        <div class="meta"><b>${esc(s.title || 'Untitled')}</b><span>${s.pages.length} pages${s.student ? ' · ' + esc(s.student) : ''} · ${fmtDate(s.updated)}</span><button class="btn small book-btn" data-book="${s.id}" title="Open as a book">Book</button></div>
       </div>`).join('')}</div>`
       : `<div class="empty">No stories yet. Start with a blank story or one of the starters below.</div>`}
     <div class="section-label">Starter stories</div>
@@ -450,7 +455,7 @@ function renderLibrary(){
       <div class="place-card" data-place="${k}"><div class="th">${sceneSVGFull(k)}</div><b>${esc(v.name)}</b></div>`).join('')}</div>
     <p class="help" style="margin-top:12px">Starters come with the text and a picture search word for each page. Open one and press <b>Fill empty pictures</b> to add pictures automatically, then change anything you like.</p>`;
   $('#btnNew').onclick = () => { const s = newStory(); location.hash = '#/story/' + s.id; };
-  app.querySelectorAll('.story-card').forEach(el => el.onclick = () => location.hash = '#/story/' + el.dataset.id);
+  app.querySelectorAll('.story-card').forEach(el => el.onclick = e => { const b = e.target.closest('[data-book]'); if (b) return openBook(b.dataset.book, false); location.hash = '#/story/' + el.dataset.id; });
   app.querySelectorAll('.tpl-card').forEach(el => el.onclick = () => { const s = newStory(TEMPLATES[+el.dataset.tpl]); location.hash = '#/story/' + s.id; });
   app.querySelectorAll('.place-card').forEach(el => el.onclick = () => { const s = newStory(placeStory(el.dataset.place)); location.hash = '#/story/' + s.id; });
 }
@@ -502,6 +507,7 @@ function renderEditor(){
             ${r.ok?'':'<p class="help">Try adding more describing pages (aim for about 2 for every “I can / I will try” page).</p>'}
           </div>
           <div class="actions">
+            <button class="btn primary" id="openBook" title="Read, decorate and build this story as a book">Open as a book</button>
             <button class="btn primary" id="present">▶ Present on screen</button>
             <div class="row">
               <select class="t" id="perSheet" title="Story pages per printed sheet">
@@ -532,6 +538,7 @@ function renderEditor(){
   ['font','size','layout'].forEach(k => $('#'+k).onchange = e => { s[k] = e.target.value; touch(s); });
   $('#border').onchange = e => { s.border = e.target.checked; touch(s); };
   $('#present').onclick = () => present(s);
+  $('#openBook').onclick = () => openBook(s.id, true);
   $('#print').onclick = () => printStory(s, +$('#perSheet').value);
   $('#autofill').onclick = () => autoFill(s);
   $('#dl').onclick = () => {
@@ -1354,7 +1361,43 @@ $('#importFile').onchange = async e => {
   } catch (err) { toast('That file is not a Social Story Builder file'); }
 };
 
+/* ---------------- book view ----------------
+   The story opens in book.html (same site, same saved stories) in a full-screen frame.
+   The book borrows this page's picture search and drawing pad, and tells us when to close. */
+let bookFrame = null;
+function openBook(id, edit){
+  clearTimeout(saveTimer); save();                       // the book reads the saved copy
+  if (bookFrame) bookFrame.remove();
+  bookFrame = document.createElement('iframe'); bookFrame.className = 'book-frame'; bookFrame.title = 'Story book';
+  bookFrame.src = 'book.html?s=' + encodeURIComponent(id) + (edit ? '&edit=1' : '');
+  document.body.appendChild(bookFrame); document.body.style.overflow = 'hidden';
+}
+function closeBook(){
+  if (!bookFrame) return; bookFrame.remove(); bookFrame = null; document.body.style.overflow = '';
+  stories = load(STORE_KEY, []);                         // pick up what changed in the book
+  route();
+  if (window.ssbSync) ssbSync.changed();
+}
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.ssb !== 'book' || !bookFrame || e.source !== bookFrame.contentWindow) return;
+  const d = e.data, reply = result => bookFrame && bookFrame.contentWindow.postMessage({ ssb:'host', id:d.id, result }, location.origin);
+  if (d.type === 'close') return closeBook();
+  if (d.type === 'pick') return openPicker(d.q || '', im => reply(im));
+  if (d.type === 'draw') return openDrawPad({ mode: d.mode === 'place' ? 'place' : 'sticker', baseScene: d.base || '', onSave: dr => reply({ src: dr.src, alt: dr.alt }) });
+  if (d.type === 'saved' && window.ssbSync) window.ssbSync.changed(d.story);
+});
+
+/* Google Sheet sync (sync.js + sync/Code.gs) */
+window.SSB_SYNC_HOST = {
+  kind: 'stories',
+  live: () => stories,
+  replace: list => { stories = list; try { localStorage.setItem(STORE_KEY, JSON.stringify(stories)); } catch(e) {} route(); },
+  save: () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(stories)); } catch(e) {} },
+  busy: () => !!bookFrame || !!document.querySelector('.modal-bg, .draw-bg, .present') || (document.activeElement && /input|textarea|select/i.test(document.activeElement.tagName) && !!document.querySelector('#pages'))
+};
+
 route();
+if (window.ssbSync) ssbSync.boot();
 </script>
 </body>
 </html>
