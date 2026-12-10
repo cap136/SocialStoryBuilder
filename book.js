@@ -113,7 +113,7 @@
   /* the builder (parent page) lends its picture search and drawing pad */
   let ASKN = 0; const waits = {};
   function tellHost(type, data) { if (inFrame) parent.postMessage(Object.assign({ ssb: 'book', type, story: SID }, data || {}), location.origin); }
-  function ask(type, data) { return new Promise(res => { if (!inFrame) { toast('Open the book from the Social Story Builder to add pictures'); return res(null); } const id = ++ASKN; waits[id] = res; tellHost(type, Object.assign({ id }, data || {})); }); }
+  function ask(type, data) { return new Promise(res => { if (!inFrame) { toast('Open the book from your story list to add pictures'); return res(null); } const id = ++ASKN; waits[id] = res; tellHost(type, Object.assign({ id }, data || {})); }); }
   window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.ssb !== 'host') return; const w = waits[e.data.id]; if (w) { delete waits[e.data.id]; w(e.data.result || null); } });
   const msg = (e, h, p) => { document.body.innerHTML = `<div class="msg"><div class="e">${e}</div><h1>${h}</h1><p>${p || ''}</p></div>`; };
 
@@ -262,7 +262,7 @@
     const owner = true, speak = 'speechSynthesis' in window;
     root = document.createElement('div'); root.id = 'bkRoot'; if (editing) root.classList.add('editing');
     root.dataset.shape = pageShape(); root.style.setProperty('--par', shapeRatio());
-    root.innerHTML = `<div class="bkBar"><button type="button" data-home="1">‹ ${inFrame ? 'Builder' : 'Stories'}</button><b>${esc(STORY.title || 'My story')}</b><span class="cnt"></span>
+    root.innerHTML = `<div class="bkBar"><button type="button" data-home="1">‹ ${window.SSB_MODE === 'books' ? 'My books' : (inFrame ? 'Builder' : 'Stories')}</button><b>${esc(STORY.title || 'My story')}</b><span class="cnt"></span>
       ${!editing && speak ? `<button type="button" class="ib" data-speak="1" title="Read this page aloud" aria-label="Read aloud">${icon('speak')}</button>` : ''}
       ${owner ? `${editing ? `<button type="button" class="ib" data-undo="1" title="Undo" aria-label="Undo">${icon('undo')}</button><button type="button" class="ib" data-redo="1" title="Redo" aria-label="Redo">${icon('redo')}</button>` : ''}<button type="button" data-edit="1" class="${editing ? 'on' : ''}">${editing ? 'Done' : icon('edit') + ' Edit'}</button>` : ''}<button type="button" class="ib" data-print="1" title="Print" aria-label="Print">${icon('print')}</button></div>
       <div class="bkWrap"><div class="bkPages">${PAGES.map((p, i) => `<section class="bkPage" data-i="${i}"><div class="paper ${p.cls || ''} ${paperClass(p.pk)}" data-pk="${esc(p.pk)}" data-hide="${esc(hiddenParts(p.pk).join(' '))}" style="${pageTint(p.pk)}">${p.html}<span class="pn">${i + 1}</span><div class="deco"></div><i class="guide v"></i><i class="guide h"></i></div></section>`).join('')}</div>
@@ -1270,7 +1270,7 @@
   /* ---------- open the story ---------- */
   function openStory() {
     STORY = loadStories().find(x => x.id === SID);
-    if (!STORY) return msg('📖', 'Story not found', 'Open it from the Social Story Builder.');
+    if (!STORY) return msg('📖', 'Story not found', 'Open it from your story list.');
     STORY.book = STORY.book || {};
     DECO = {}; STORY.pages.forEach(p => { if (p.deco) DECO[p.id] = p.deco; });
     if (STORY.book.theme) DECO.book = STORY.book.theme;
