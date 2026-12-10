@@ -23,6 +23,7 @@ a{color:var(--accent)}
 /* book view (book.html in a full-screen frame) */
 .book-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:45;background:#e9e6df}
 .story-card .meta .book-btn{float:right;margin-top:-30px}
+.story-card .meta .card-acts{display:flex;gap:6px;margin-top:8px}
 
 /* top bar */
 header.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
@@ -268,6 +269,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 
 <main id="app"></main>
 <div id="printArea"></div>
+<script src="config.js"></script>
 <script src="scenes.js"></script>
 <script src="sync.js"></script>
 <footer class="foot">Stories are saved in this browser on this device. Use <b>Back up all</b> or <b>Download story file</b> to keep a copy or move stories to another device.</footer>
@@ -279,7 +281,9 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
    Openverse CC photos, or your own uploads.
    ========================================================= */
 
-const STORE_KEY = 'ssb.stories.v1';
+const BOOKS = window.SSB_MODE === 'books';                // Social Story Books site: every story is built in the book
+const STORE_KEY = BOOKS ? 'ssb.books.v1' : 'ssb.stories.v1';
+if (BOOKS) { document.title = 'Social Story Books'; const h = document.getElementById('homeLink'); if (h) h.innerHTML = '<span class="logo">📖</span> Social Story Books'; }
 const RECENT_KEY = 'ssb.recentPics.v1';
 const DRIVE_KEY = 'ssb.driveConnector.v1';
 const DRAW_KEY = 'ssb.drawings.v1';
@@ -422,7 +426,8 @@ function personalize(text, s){ return (text||'').replace(/\{name\}/gi, s.student
 let current = null; // story id
 function route(){
   const m = location.hash.match(/^#\/story\/(\w+)/);
-  if (m && getStory(m[1])) { current = m[1]; renderEditor(); }
+  if (m && getStory(m[1]) && BOOKS) { current = null; renderLibrary(); if (!bookFrame) openBook(m[1], true); }
+  else if (m && getStory(m[1])) { current = m[1]; renderEditor(); }
   else { current = null; renderLibrary(); }
   window.scrollTo(0,0);
 }
@@ -436,13 +441,13 @@ function renderLibrary(){
   const app = $('#app');
   app.innerHTML = `
     <div class="lib-head">
-      <div style="flex:1"><h2>My Stories</h2><p>Build a story page by page, add pictures, then present it on screen or print it.</p></div>
+      <div style="flex:1"><h2>${BOOKS ? 'My Story Books' : 'My Stories'}</h2><p>${BOOKS ? 'Build a social story as a book: tap anything on a page to move it, add pictures, shapes and words, then read it on screen or print it.' : 'Build a story page by page, add pictures, then present it on screen or print it.'}</p></div>
       <button class="btn primary" id="btnNew">＋ New blank story</button>
     </div>
     ${stories.length ? `<div class="grid">${stories.map(s => `
       <div class="story-card" data-id="${s.id}">
         <div class="thumb" ${firstScene(s) ? 'style="padding:0;display:block;overflow:hidden"' : ''}>${firstScene(s) ? sceneSVGFull(firstScene(s)) : firstImg(s) ? `<img src="${esc(firstImg(s))}" alt="">` : `<div class="ph">📖</div>`}</div>
-        <div class="meta"><b>${esc(s.title || 'Untitled')}</b><span>${s.pages.length} pages${s.student ? ' · ' + esc(s.student) : ''} · ${fmtDate(s.updated)}</span><button class="btn small book-btn" data-book="${s.id}" title="Open as a book">Book</button></div>
+        <div class="meta"><b>${esc(s.title || 'Untitled')}</b><span>${s.pages.length} pages${s.student ? ' · ' + esc(s.student) : ''} · ${fmtDate(s.updated)}</span>${BOOKS ? `<span class="card-acts"><button class="btn small" data-copy="${s.id}" title="Make a copy">Copy</button><button class="btn small danger" data-delete="${s.id}" title="Delete this book">Delete</button></span>` : `<button class="btn small book-btn" data-book="${s.id}" title="Open as a book">Book</button>`}</div>
       </div>`).join('')}</div>`
       : `<div class="empty">No stories yet. Start with a blank story or one of the starters below.</div>`}
     <div class="section-label">Starter stories</div>
@@ -455,7 +460,13 @@ function renderLibrary(){
       <div class="place-card" data-place="${k}"><div class="th">${sceneSVGFull(k)}</div><b>${esc(v.name)}</b></div>`).join('')}</div>
     <p class="help" style="margin-top:12px">Starters come with the text and a picture search word for each page. Open one and press <b>Fill empty pictures</b> to add pictures automatically, then change anything you like.</p>`;
   $('#btnNew').onclick = () => { const s = newStory(); location.hash = '#/story/' + s.id; };
-  app.querySelectorAll('.story-card').forEach(el => el.onclick = e => { const b = e.target.closest('[data-book]'); if (b) return openBook(b.dataset.book, false); location.hash = '#/story/' + el.dataset.id; });
+  app.querySelectorAll('.story-card').forEach(el => el.onclick = e => {
+    const b = e.target.closest('[data-book]'); if (b) return openBook(b.dataset.book, false);
+    const cp = e.target.closest('[data-copy]'), dl = e.target.closest('[data-delete]');
+    if (cp) { const o = getStory(cp.dataset.copy), c = JSON.parse(JSON.stringify(o)); c.id = uid(); c.title = o.title + ' (copy)'; c.updated = Date.now(); c.pages.forEach(p => p.id = uid()); stories.unshift(c); save(); return renderLibrary(); }
+    if (dl) { const o = getStory(dl.dataset.delete); if (confirm(`Delete "${o.title}"? This can't be undone unless you backed it up.`)) { stories = stories.filter(x => x.id !== o.id); save(); renderLibrary(); } return; }
+    if (BOOKS) return openBook(el.dataset.id, false);
+    location.hash = '#/story/' + el.dataset.id; });
   app.querySelectorAll('.tpl-card').forEach(el => el.onclick = () => { const s = newStory(TEMPLATES[+el.dataset.tpl]); location.hash = '#/story/' + s.id; });
   app.querySelectorAll('.place-card').forEach(el => el.onclick = () => { const s = newStory(placeStory(el.dataset.place)); location.hash = '#/story/' + s.id; });
 }
@@ -1375,6 +1386,7 @@ function openBook(id, edit){
 function closeBook(){
   if (!bookFrame) return; bookFrame.remove(); bookFrame = null; document.body.style.overflow = '';
   stories = load(STORE_KEY, []);                         // pick up what changed in the book
+  if (BOOKS && location.hash.startsWith('#/story/')) history.replaceState(null, '', location.pathname + '#/');
   route();
   if (window.ssbSync) ssbSync.changed();
 }
@@ -1389,7 +1401,7 @@ window.addEventListener('message', e => {
 
 /* Google Sheet sync (sync.js + sync/Code.gs) */
 window.SSB_SYNC_HOST = {
-  kind: 'stories',
+  kind: BOOKS ? 'books' : 'stories',
   live: () => stories,
   replace: list => { stories = list; try { localStorage.setItem(STORE_KEY, JSON.stringify(stories)); } catch(e) {} route(); },
   save: () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(stories)); } catch(e) {} },

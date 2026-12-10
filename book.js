@@ -95,7 +95,7 @@
   const shelfCrop = c => c ? `object-position:${cnum(c.x, 50, 0, 100)}% ${cnum(c.y, 50, 0, 100)}%;transform:scale(${cnum(c.z, 1, 1, 5)});transform-origin:${cnum(c.x, 50, 0, 100)}% ${cnum(c.y, 50, 0, 100)}%` : '';
 
   /* ---------- the story (shared with the builder through this browser's storage) ---------- */
-  const STORE_KEY = 'ssb.stories.v1', COLORS_KEY = 'ssb.bookColors.v1', DRAW_KEY = 'ssb.drawings.v1';
+  const STORE_KEY = window.SSB_MODE === 'books' ? 'ssb.books.v1' : 'ssb.stories.v1', COLORS_KEY = 'ssb.bookColors.v1', DRAW_KEY = 'ssb.drawings.v1';
   const q = new URLSearchParams(location.search), SID = q.get('s'), inFrame = window.parent !== window;
   const loadStories = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { return []; } };
   let STORY = null;
@@ -184,6 +184,12 @@
         <div class="stext" data-part="text" style="font-size:calc(var(--pw) * ${(.056 * sz).toFixed(4)})">${txt || (editing ? '<span class="ph">Tap twice to write…</span>' : '')}</div>${by}` });
     });
     return P;
+  }
+  /* redraw one page in place (keeps the open edit box) */
+  function refreshPaper(pk) {
+    const paper = root && root.querySelector(`.paper[data-pk="${CSS.escape(pk)}"]`), P = buildPages().find(x => x.pk === pk); if (!paper || !P) return;
+    const pn = $('.pn', paper), num = pn ? pn.textContent : '';
+    paper.innerHTML = `${P.html}<span class="pn">${num}</span><div class="deco"></div><i class="guide v"></i><i class="guide h"></i>`; drawDeco(paper);
   }
   /* built-in parts: the page's picture (place + stickers), its words, and the cover's "A story for … · by …" line */
   const PART_NAMES = { pic: 'picture', text: 'words', by: '“A story for … by …” line' };
@@ -925,7 +931,11 @@
       }); }
     if (k === 'theme') { const th = pageData('book');
       const tcard = (k2, t) => `<button type="button" class="theme${(th.base || 'simple') === k2 ? ' on' : ''}" data-th="${k2}"><div class="tp p-${t.paper}" style="font-family:'${t.head}';color:${t.ink}">${t.e} Aa</div><b>${esc(t.name)}</b></button>`;
-      return panel('Book look', `<h4>Page shape (this story)</h4><div class="opts">${PAGE_SHAPES.map(([v, l]) => `<button type="button" class="opt${pageShape() === v ? ' on' : ''}" data-pshape="${v}">${l}</button>`).join('')}</div>
+      return panel('Book look', `<h4>Story details</h4><input type="text" id="sdTitle" value="${esc(STORY.title || '')}" placeholder="Story title">
+        <input type="text" id="sdFor" value="${esc(STORY.student || '')}" placeholder="A story for… (student's name; {name} uses it)" style="margin-top:6px">
+        <input type="text" id="sdBy" value="${esc(STORY.author || '')}" placeholder="By… (e.g. Ms. Phillips)" style="margin-top:6px">
+        <div class="opts" style="margin-top:8px"><button type="button" class="opt${STORY.border ? ' on' : ''}" id="sdBorder">Page border</button></div>
+        <h4>Page shape (this story)</h4><div class="opts">${PAGE_SHAPES.map(([v, l]) => `<button type="button" class="opt${pageShape() === v ? ' on' : ''}" data-pshape="${v}">${l}</button>`).join('')}</div>
         <h4>Word size</h4><div class="opts">${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button type="button" class="opt${(STORY.size || 'm') === v ? ' on' : ''}" data-wsize="${v}">${l}</button>`).join('')}</div>
         <h4>Theme</h4><div class="opts">${Object.keys(THEMES).map(k2 => tcard(k2, THEMES[k2])).join('')}</div>
         <h4>Paper for every page</h4><div class="opts">${PAPERS.map(([v, l]) => `<button type="button" class="opt${THEME.paper === v ? ' on' : ''}" data-tpaper="${v}">${l}</button>`).join('')}</div>
@@ -941,6 +951,9 @@
           const ps = e.target.closest('[data-pshape]'); if (ps) { STORY.book.shape = ps.dataset.pshape; persist(); const at = cur; editing = true; renderBook(at); openTool('theme'); }
           const ws = e.target.closest('[data-wsize]'); if (ws) { STORY.size = ws.dataset.wsize; persist(); const at = cur; editing = true; renderBook(at); openTool('theme'); }
         });
+        const det = (id, k) => { const el = $(id, p); if (el) el.oninput = () => { STORY[k] = el.value; persist(); if (k === 'title') { const b = $('.bkBar b', root); if (b) b.textContent = el.value; } else STORY.pages.filter(x => x.cover).forEach(x => refreshPaper(x.id)); }; };
+        det('#sdTitle', 'title'); det('#sdFor', 'student'); det('#sdBy', 'author');
+        $('#sdBorder', p).onclick = e => { STORY.border = !STORY.border; persist(); e.currentTarget.classList.toggle('on', !!STORY.border); root.querySelectorAll('.paper.story').forEach(x => x.classList.toggle('sborder', !!STORY.border)); };
         $('#thH', p).onchange = e => setT({ head: e.target.value }); $('#thF', p).onchange = e => setT({ font: e.target.value });
       }); }
   }
