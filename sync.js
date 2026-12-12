@@ -13,6 +13,7 @@
   const cfg = () => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; } };
   const setCfg = c => { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {} };
   const on = () => { const c = cfg(); return !!(c.url && c.key); };
+  const recLocal = () => !!(window.SSBRec && SSBRec.store() === 'local');
   const isPriv = im => im && (im.source === 'drive' || im.source === 'upload' || im.so === 'drive' || im.so === 'upload');
   let state = 'off', lastAt = 0, busyNow = false, again = false, timer = null;
 
@@ -29,6 +30,7 @@
       p.imgs = (p.imgs || []).filter(im => !isPriv(im));
       if (isPriv(p.bg)) p.bg = null;
       if (p.deco && p.deco.items) p.deco.items = p.deco.items.filter(it => !isPriv(it));
+      if (recLocal()) { delete p.au; ((p.deco || {}).items || []).forEach(it => delete it.au); }   // recordings kept only on this device
     });
     const jobs = [];
     const fix = (obj, key) => { const v = obj && obj[key]; if (typeof v === 'string' && v.startsWith('data:')) jobs.push(upload(v).then(u => { obj[key] = u; swapLocal(v, u); })); };
@@ -62,6 +64,11 @@
       const lp = byId[p.id]; if (!lp) return;
       const mine = (lp.imgs || []).filter(isPriv); if (mine.length) p.imgs = (p.imgs || []).concat(mine);
       if (!p.bg && isPriv(lp.bg)) p.bg = lp.bg;
+      if (recLocal()) {   // keep this device's own recordings on the same page / same thing
+        if (lp.au && !p.au) p.au = lp.au;
+        const li = ((lp.deco || {}).items || []).filter(it => !isPriv(it)), ri = (p.deco || {}).items || [];
+        ri.forEach((it, k) => { const m = li[k]; if (m && m.au && !it.au && m.t === it.t) it.au = m.au; });
+      }
       const md = ((lp.deco || {}).items || []).filter(isPriv); if (md.length) { p.deco = p.deco || { items: [], look: {} }; p.deco.items = (p.deco.items || []).concat(md); }
     });
     return remote;
@@ -117,6 +124,7 @@
       <div class="m-head"><h3>☁ Keep stories the same on every device</h3><button class="btn ghost small" id="syClose">✕ Close</button></div>
       <div class="m-body" style="padding-top:14px">
         <p class="help" style="margin-top:0">Stories save to a Google Sheet in your own Drive through a small Apps Script you set up once (see <a href="https://github.com/cap136/SocialStoryBuilder/blob/main/sync/SETUP.md" target="_blank" rel="noopener">sync/SETUP.md</a>). Use the same link and sync word on your phone and computer.</p>
+        <label class="f">Keep recordings on</label><div id="syRec"></div>
         <p class="help"><b>Student photos are never sent</b> (🔒 Drive photos and photos you upload). They stay only on the device where you added them.</p>
         <label class="f">Web app link (ends in /exec)</label><input class="t" id="syUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${(c.url || '').replace(/"/g, '&quot;')}">
         <label class="f" style="margin-top:10px">Sync word</label><input class="t" id="syKey" type="password" placeholder="from the Execution log after running setup" value="${c.key ? '••••••••' : ''}">
@@ -124,6 +132,7 @@
         <p class="help" id="syMsg">${state === 'ok' ? 'Last synced ' + new Date(lastAt).toLocaleString() : state === 'err' ? 'Last try had a problem. Check the link and sync word.' : ''}</p>
       </div></div>`;
     document.body.appendChild(bg);
+    if (window.SSBRec) SSBRec.chooser(bg.querySelector('#syRec'));
     const close = () => bg.remove(); bg.onclick = e => { if (e.target === bg) close(); }; bg.querySelector('#syClose').onclick = close;
     bg.querySelector('#sySave').onclick = async () => {
       const url = bg.querySelector('#syUrl').value.trim(), kv = bg.querySelector('#syKey').value.trim(), msg = bg.querySelector('#syMsg');

@@ -108,6 +108,7 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .pc-text .hint input{flex:1;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.88rem}
 .pc-text .hint span{font-size:.8rem;color:var(--muted);white-space:nowrap}
 .pc-text .rec-row{flex-wrap:wrap}
+.pc-text .rec-row .rec-where{margin-left:auto;font-size:.78rem;padding:4px 9px}
 .pc-text .rec-row .ssbRec button{padding:5px 11px;font-size:.82rem}
 .present .sp-text.has-au{cursor:pointer}
 .cover-tag{font-size:.75rem;background:#f1e6c9;color:#7d5d12;padding:2px 8px;border-radius:999px;font-weight:700}
@@ -274,8 +275,8 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <div id="printArea"></div>
 <script src="config.js"></script>
 <script src="scenes.js"></script>
-<script src="sync.js"></script>
-<script src="recorder.js?v=1"></script>
+<script src="sync.js?v=2"></script>
+<script src="recorder.js?v=2"></script>
 <footer class="foot">Stories are saved in this browser on this device. Use <b>Back up all</b> or <b>Download story file</b> to keep a copy or move stories to another device.</footer>
 
 <script>
@@ -604,7 +605,7 @@ function renderPages(s){
         <div class="pc-text">
           <textarea data-act="text" placeholder="${p.cover ? 'Story title for the cover' : 'Write what happens on this page…'}">${esc(p.text)}</textarea>
           <div class="hint"><span>Picture search word</span><input data-act="hint" value="${esc(p.hint||'')}" placeholder="e.g. line up"></div>
-          <div class="hint rec-row"><span>Recording</span><div data-rec></div></div>
+          <div class="hint rec-row"><span>Recording</span><div data-rec></div><button class="btn ghost small rec-where" data-act="recwhere" title="Where recordings are kept">${window.SSBRec && SSBRec.store() === 'local' ? 'Kept on this device only' : 'Synced to every device'}</button></div>
         </div>
       </div>
     </div>`).join('');
@@ -625,6 +626,7 @@ function renderPages(s){
       else if (act === 'rmimg') { p.imgs.splice(+b.dataset.j, 1); }
       else if (act === 'addimg') { return openPicker(p.hint || '', im => { if (p.bg) placeSticker(p, im); p.imgs.push(im); touch(s); renderPages(s); }); }
       else if (act === 'bg') { return openBgPicker(s, p); }
+      else if (act === 'recwhere') { return openRecStore(s); }
       else if (act === 'drawstk') { return openDrawPad({mode:'sticker', onSave: d => { const im = {src:d.src, alt:d.alt, source:'drawing', credit:''}; placeSticker(p, im); p.imgs.push(im); selSticker[p.id] = p.imgs.length-1; touch(s); renderPages(s); }}); }
       else if (act === 'nobg') { p.bg = null; }
       else if (act === 'bigger' || act === 'smaller' || act === 'flip' || act === 'rmsel' || act === 'front') {
@@ -1295,6 +1297,17 @@ function creditsFor(s){
   s.pages.forEach(p => (p.imgs||[]).concat(p.bg && p.bg.kind === 'img' ? [p.bg] : []).forEach(im => { if (im.source === 'arasaac') arasaac = true; else if (im.credit) set.add(im.credit); }));
   const lines = []; if (arasaac) lines.push(ARASAAC_CREDIT); set.forEach(c => lines.push(c));
   return lines;
+}
+
+/* ---------------- where recordings are kept ---------------- */
+function openRecStore(s){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal" role="dialog" aria-label="Recordings" style="max-width:520px"><div class="m-head"><h3>Keep recordings on</h3><button class="btn ghost small" id="rsClose">Close</button></div>
+    <div class="m-body" style="padding-top:14px"><div id="rsCh"></div><p class="help">This setting is for this device. Recordings already made stay where they are; the choice decides whether they're sent with the story when it syncs.</p></div></div>`;
+  document.body.appendChild(bg);
+  SSBRec.chooser(bg.querySelector('#rsCh'));
+  const close = () => { bg.remove(); if (s) renderPages(s); };
+  bg.onclick = e => { if (e.target === bg) close(); }; bg.querySelector('#rsClose').onclick = close;
 }
 
 /* ---------------- present mode ---------------- */

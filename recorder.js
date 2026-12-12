@@ -5,7 +5,22 @@
    window.SSBRec = { box(el, get, set) → recorder controls in el, play(src), stop(), ok } */
 (function () {
   'use strict';
-  const MAX = 60;
+  const MAX = 60, STORE_KEY = 'ssb.rec.store';
+  /* where recordings are kept: 'sync' = with the story on every device (Google Sheet sync), 'local' = only on this device */
+  const store = () => { try { return localStorage.getItem(STORE_KEY) === 'local' ? 'local' : 'sync'; } catch (e) { return 'sync'; } };
+  const setStore = v => { try { localStorage.setItem(STORE_KEY, v === 'local' ? 'local' : 'sync'); } catch (e) {} document.querySelectorAll('.ssbStore').forEach(x => drawChooser(x)); };
+  const STORE_OPTS = [['sync', 'Every device', 'Saved with the story and synced to your Google Sheet, so your phone and computer both have them.'],
+    ['local', 'Only this device', 'Never sent anywhere. Other devices won’t have the recordings (good for students’ voices).']];
+  function drawChooser(el) {
+    const cur = store();
+    el.innerHTML = `<div class="sopts">${STORE_OPTS.map(([v, l]) => `<button type="button" data-store="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div><div class="shelp">${STORE_OPTS.find(o => o[0] === cur)[2]}</div>`;
+  }
+  /* "Keep recordings on: Every device | Only this device" (setting for this device) */
+  function chooser(el) {
+    el.classList.add('ssbStore'); drawChooser(el);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-store]'); if (!b) return; e.stopPropagation(); setStore(b.dataset.store);
+      if (window.ssbSync && ssbSync.on && ssbSync.on()) ssbSync.changed(); });
+  }
   const ok = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   const player = new Audio(); player.preload = 'auto';
   let playing = null;
@@ -29,6 +44,10 @@
 .ssbRec .rtri{width:0;height:0;border-left:9px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;display:inline-block}
 .ssbRec .rtm{font-size:12px;opacity:.7;min-width:44px}
 .ssbRec .rmsg{font-size:12px;opacity:.75;flex-basis:100%}
+.ssbStore .sopts{display:inline-flex;border:1px solid rgba(0,0,0,.18);border-radius:999px;overflow:hidden;background:#fff}
+.ssbStore .sopts button{border:0;background:transparent;color:#2a2233;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+.ssbStore .sopts button.on{background:#2a2233;color:#fff}
+.ssbStore .shelp{font-size:12px;opacity:.75;margin-top:6px;line-height:1.4}
 @keyframes ssbPulse{50%{opacity:.6}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -73,5 +92,5 @@
     draw();
     return { stop: () => { if (rec) rec.stop(); } };
   }
-  window.SSBRec = { box, play, stop, ok };
+  window.SSBRec = { box, play, stop, ok, store, setStore, chooser };
 })();

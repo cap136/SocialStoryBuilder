@@ -915,7 +915,9 @@
       return panel('Sound', `<h4>Sound button</h4><p class="small" style="margin-top:0">A round button you put anywhere on the page. Record on it; while reading, tap it to hear the recording.</p>
         <div class="row2" style="margin-top:0"><button type="button" class="pri" id="addB">Add a sound button</button></div>
         ${pg ? `<h4>Recording for this page</h4><p class="small" style="margin-top:0">Plays with Read aloud and when the words are tapped (instead of the computer voice).</p><div id="pgRec"></div>` : ''}
-        <p class="small">To put a recording on a picture, words, sticker or shape, tap it, then Edit, then Sound.</p>`, p => {
+        <p class="small">To put a recording on a picture, words, sticker or shape, tap it, then Edit, then Sound.</p>
+        <h4>Keep recordings on</h4><div id="recStore"></div>`, p => {
+        if (window.SSBRec) SSBRec.chooser($('#recStore', p));
         $('#addB', p).onclick = () => { addItem({ t: 'b', c: THEME.accent || '#7a5cc2', w: 12, r: 0 }); editItem(pk, pageData(pk).items.length - 1); };
         if (pg && window.SSBRec) SSBRec.box($('#pgRec', p), () => pg.au || '', v => { if (v) pg.au = v; else delete pg.au; persist(); });
       }); }
