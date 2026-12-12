@@ -277,6 +277,8 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <script src="scenes.js"></script>
 <script src="sync.js?v=2"></script>
 <script src="recorder.js?v=2"></script>
+<!-- Visuals Album from Teacher Dash: same site, so it reads the same album (and its Google Drive sync) -->
+<script src="https://cap136.github.io/teacher_dash/hubs/shared/album.js"></script>
 <footer class="foot">Stories are saved in this browser on this device. Use <b>Back up all</b> or <b>Download story file</b> to keep a copy or move stories to another device.</footer>
 
 <script>
@@ -755,6 +757,7 @@ const SOURCES = {
   emoji:   { label:'Emoji & feelings', note:'Colorful emoji from open-source sets (Fluent Emoji, OpenMoji, Noto). Try words like “face”, “bus”, “school”.' },
   icons:   { label:'Simple icons', note:'Line icons from open-source icon sets via Iconify. Good for small symbols.' },
   photos:  { label:'Photos', note:'Creative Commons photos from Openverse. Each photo’s credit is saved and printed. Check the license before sharing widely.' },
+  album:   { label:'Visuals Album', note:'Your Visuals Album from Teacher Dash. Pictures you add or sort there show up here, on every device it syncs to.' },
   library: { label:'📚 Library', note:'Pictures saved on this site for everyone to use. Add your own in 📚 Library at the top of the page.' },
   drive:   { label:'🔒 Drive photos', note:'Photos from your private Google Drive folder. They stay private in Drive; a copy is kept only inside this story on this device.' },
   upload:  { label:'My photos', note:'Use your own photos — a picture of the real place or person often works best. They stay on this device.' },
@@ -828,7 +831,7 @@ function openPicker(q, onPick){
 
 function pick(im){
   const clean = { src:im.src, alt:im.alt, source:im.source, credit:im.credit };
-  if (im.source !== 'upload' && im.source !== 'drawing') { recentPics = [clean, ...recentPics.filter(r => r.src !== im.src)].slice(0, 24); saveRecent(); }
+  if (im.source !== 'upload' && im.source !== 'drawing' && im.source !== 'album') { recentPics = [clean, ...recentPics.filter(r => r.src !== im.src)].slice(0, 24); saveRecent(); }
   pickerState.onPick(clean); pickerState.close();
 }
 
@@ -849,6 +852,15 @@ async function runPicker(){
       (items.length ? libraryGridHTML(items, false) : `<div class="status">${q ? 'Nothing in the library matches “' + esc(q) + '”. Try Pictograms or another tab.' : 'The library is empty.'}</div>`);
     body.querySelectorAll('.lib-chips .tab').forEach(b => b.onclick = () => { pickerState.libCat = b.dataset.c; runPicker(); });
     body.querySelectorAll('.res').forEach(el => el.onclick = () => { const i = all.find(x => x.id === el.dataset.id); if (i) pick({src: libSrc(i), alt:i.name, source: ['arasaac','iconify','openverse'].includes(i.source) ? i.source : 'library', credit:i.credit || ''}); });
+    return;
+  }
+  if (src === 'album') {
+    $('#pkSearchRow').classList.add('hidden');
+    if (!window.TDAlbum) { body.innerHTML = '<div class="status">The Visuals Album couldn’t load. Check your internet connection and try again.</div>'; return; }
+    /* keeps see-through backgrounds, so album symbols work as stickers on a place */
+    TDAlbum.mount(body, (img, x) => {
+      TDAlbum.shrink(img, 900).then(r => r.url, () => img).then(src => pick({src, alt:(x && x.name) || '', source:'album', credit:''}));
+    }, { query: pickerState.q, big: true });
     return;
   }
   if (src === 'draw') {
