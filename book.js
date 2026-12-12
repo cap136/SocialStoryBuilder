@@ -1266,6 +1266,25 @@
     const g = t.closest('[data-go]'); if (g && !editing) return go(+g.dataset.go);
     if (t.closest('[data-undo]')) return undo();
     if (t.closest('[data-redo]')) return undo(true);
+    sideTurn(e);
+  }
+  /* tap the far left / far right to turn the page:
+     - beside the page (the empty space around it) works while reading and editing
+     - while reading, the outer fifth of the page itself works too (like a real book) */
+  let tapStart = null;
+  document.addEventListener('pointerdown', e => { tapStart = { x: e.clientX, y: e.clientY, t: e.target }; }, true);
+  function sideTurn(e) {
+    const s = tapStart; tapStart = null;
+    if (!s || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) return;            // a drag or swipe, not a tap
+    const sec = e.target.closest('.bkPage'); if (!sec || !s.t.closest || s.t.closest('.bkPage') !== sec) return;
+    if (e.target.closest('button, a, input, textarea, select, [contenteditable="true"], .it, .selbox, .ctx, .hd')) return;
+    if (document.getSelection && String(document.getSelection()).length) return;
+    const paper = $('.paper', sec); if (!paper) return;
+    const r = paper.getBoundingClientRect(), x = e.clientX, edge = r.width * .2;
+    const onPaper = !!e.target.closest('.paper');
+    if (!onPaper) { if (x < r.left) go(cur - 1); else if (x > r.right) go(cur + 1); return; }
+    if (editing) return;                                                             // editing: taps on the page pick things
+    if (x < r.left + edge) go(cur - 1); else if (x > r.right - edge) go(cur + 1);
   }
   /* ---------- open the story ---------- */
   function openStory() {
