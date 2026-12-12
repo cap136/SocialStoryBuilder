@@ -55,7 +55,8 @@
     rotate: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
     speak: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
     draw: '<path d="M3 21l3.8-1 11.4-11.4a2 2 0 0 0-2.8-2.8L4 17.2z"/><path d="M14.5 6.5l3 3"/>',
-    place: '<path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>'
+    place: '<path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>',
+    sound: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'
   };
   const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
 
@@ -259,7 +260,7 @@
   function renderBook(startAt) {
     applyTheme(THEME);
     PAGES = buildPages();
-    const owner = true, speak = 'speechSynthesis' in window;
+    const owner = true, speak = 'speechSynthesis' in window || STORY.pages.some(x => x.au);
     root = document.createElement('div'); root.id = 'bkRoot'; if (editing) root.classList.add('editing');
     root.dataset.shape = pageShape(); root.style.setProperty('--par', shapeRatio());
     root.innerHTML = `<div class="bkBar"><button type="button" data-home="1">‹ ${window.SSB_MODE === 'books' ? 'My books' : (inFrame ? 'Builder' : 'Stories')}</button><b>${esc(STORY.title || 'My story')}</b><span class="cnt"></span>
@@ -284,7 +285,7 @@
   window.addEventListener('resize', () => requestAnimationFrame(sizeAll));
   if (window.matchMedia) { const mq = matchMedia('print'); const f = () => setTimeout(sizeAll, 0); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
   window.addEventListener('beforeprint', sizeAll); window.addEventListener('afterprint', sizeAll);
-  function go(n) { const P = $('.bkPages', root); P.scrollTo({ left: Math.max(0, Math.min(PAGES.length - 1, n)) * P.clientWidth, behavior: editing ? 'auto' : 'smooth' }); deselect(); }
+  function go(n) { if (window.SSBRec && n !== cur) SSBRec.stop(); const P = $('.bkPages', root); P.scrollTo({ left: Math.max(0, Math.min(PAGES.length - 1, n)) * P.clientWidth, behavior: editing ? 'auto' : 'smooth' }); deselect(); }
 
   /* ---------- decorations ---------- */
   /* text look (v4.1): it.it italic, it.u underline, it.up caps, it.al align, it.ls letter spacing, it.lh line spacing, it.ef effect + it.ec effect color, it.tc note text color */
@@ -304,7 +305,8 @@
     const v = esc(it.v), st = `--x:${+it.x || 0};--y:${+it.y || 0};--w:${+it.w || 20};--r:${+it.r || 0};${it.c ? `--c:${esc(it.c)};` : ''}${it.f && (it.t === 'x' || it.t === 'n') ? `--f:'${esc(it.f)}';` : ''}`
       + `${it.sx && +it.sx !== 1 ? `--sx:${+it.sx};` : ''}${it.sy && +it.sy !== 1 ? `--sy:${+it.sy};` : ''}${it.t === 'n' && it.fw ? `--fw:${+it.fw};` : ''}${it.t === 'n' && it.h ? `--h:${+it.h};box-sizing:border-box;` : ''}${it.op != null && +it.op < 1 ? `opacity:${+it.op};` : ''}${it.fl ? '--fl:-1;' : ''}${it.fc ? `--fc:${esc(it.fc)};` : ''}${it.sh === 1 ? 'filter:drop-shadow(0 3px 5px rgba(0,0,0,.25));' : it.sh === 2 ? 'filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));' : ''}`
       + (it.t === 'x' || it.t === 'n' ? textLook(it) : '');
-    const xc = it.sh === 0 ? ' nosh' : '';
+    const xc = (it.sh === 0 ? ' nosh' : '') + (it.au ? ' au' : '');
+    if (it.t === 'b') return `<div class="dk b${xc}" style="${st}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.speak}</svg></div>`;
     if (it.t === 's') return `<div class="dk s${xc}" style="${st}">${v}</div>`;
     if (it.t === 't') return `<div class="dk t${xc}" style="${st}--h:${it.h != null ? +it.h : .2};"><div class="tb tp-${esc(it.p || 'plain')}"></div></div>`;
     if (it.t === 'p') return `<div class="dk p${xc}" style="${st}"><div class="fr f-${esc(it.f || 'polaroid')}" style="position:relative">${cropImg(it.v, it.crop, '', '', 'square', true)}${it.f === 'polaroid' || !it.f ? `<div class="cap">${esc(it.cap || '')}</div>` : ''}</div></div>`;
@@ -757,7 +759,7 @@
   });
 
   /* ---------- toolbar + panels ---------- */
-  const TOOLS = [['photo', 'Pictures'], ['text', 'Text'], ['shapes', 'Shapes'], ['draw', 'Draw'], ['sticker', 'Stickers'], ['place', 'Place'], ['tape', 'Tape'], ['note', 'Note'], ['page', 'Page'], ['theme', 'Theme']];
+  const TOOLS = [['photo', 'Pictures'], ['text', 'Text'], ['shapes', 'Shapes'], ['draw', 'Draw'], ['sticker', 'Stickers'], ['place', 'Place'], ['tape', 'Tape'], ['note', 'Note'], ['sound', 'Sound'], ['page', 'Page'], ['theme', 'Theme']];
   function showTools() {
     const t = document.createElement('div'); t.className = 'tools';
     t.innerHTML = TOOLS.map(([k, l]) => `<button type="button" data-tool="${k}">${icon(k)}<span>${l}</span></button>`).join('');
@@ -909,6 +911,14 @@
         if (el) { it.x = +(50 - el.offsetWidth / paper.clientWidth * 50).toFixed(2); el.style.setProperty('--x', it.x); placeSel(); }
         editText();
       })); }
+    if (k === 'sound') { const pk = curPaper().dataset.pk, pg = pageOf(pk);
+      return panel('Sound', `<h4>Sound button</h4><p class="small" style="margin-top:0">A round button you put anywhere on the page. Record on it; while reading, tap it to hear the recording.</p>
+        <div class="row2" style="margin-top:0"><button type="button" class="pri" id="addB">Add a sound button</button></div>
+        ${pg ? `<h4>Recording for this page</h4><p class="small" style="margin-top:0">Plays with Read aloud and when the words are tapped (instead of the computer voice).</p><div id="pgRec"></div>` : ''}
+        <p class="small">To put a recording on a picture, words, sticker or shape, tap it, then Edit, then Sound.</p>`, p => {
+        $('#addB', p).onclick = () => { addItem({ t: 'b', c: THEME.accent || '#7a5cc2', w: 12, r: 0 }); editItem(pk, pageData(pk).items.length - 1); };
+        if (pg && window.SSBRec) SSBRec.box($('#pgRec', p), () => pg.au || '', v => { if (v) pg.au = v; else delete pg.au; persist(); });
+      }); }
     if (k === 'page') { const pk = curPaper().dataset.pk, look = pageData(pk).look;
       return panel('📄 This page', `<h4>Paper</h4><div class="opts">${PAPERS.map(([v, l]) => `<button type="button" class="opt${(look.paper || '') === v ? ' on' : ''}" data-paper="${v}">${l}</button>`).join('')}</div>
         <h4>Tint</h4>${swatches(['#fffdf7', '#fff3f6', '#f3fff6', '#f2f7ff', '#f7f2ff', '#fff8e6', '#f1e6d6'], look.tint, 'data-tint')}
@@ -965,7 +975,7 @@
   /* ✎ adjust anything you added: size, turn, thickness (tape), look, words – plus copy, back/front, delete */
   function editItem(pk, n) {
     const it = DECO[pk].items[n], paper = root.querySelector(`.paper[data-pk="${CSS.escape(pk)}"]`);
-    const NAMES = { s: 'Sticker', t: 'Tape', p: 'Photo', n: 'Note', x: 'Words', c: 'Cut-out sticker', h: 'Shape' }, isLine = it.t === 'h' && (SHAPE_KINDS[it.k] || {}).line;
+    const NAMES = { s: 'Sticker', t: 'Tape', p: 'Photo', n: 'Note', x: 'Words', c: 'Cut-out sticker', h: 'Shape', b: 'Sound button' }, isLine = it.t === 'h' && (SHAPE_KINDS[it.k] || {}).line;
     let body = '';
     if (it.t === 's') body += `<h4>Sticker</h4><div class="row2" style="margin-top:0"><input type="text" id="ev" value="${esc(it.v)}" style="flex:1"><button type="button" class="ghost" id="pickS">Pick another</button></div>`;
     if (it.t === 'n' || it.t === 'x') body += `<h4>${it.t === 'n' ? 'Note' : 'Words'}</h4><textarea id="ev">${esc(it.v)}</textarea><p class="small">Or tap the words on the page to type there.</p>`;
@@ -987,7 +997,9 @@
       <h4>Effect</h4><div class="opts">${[['', 'None'], ['shadow', 'Shadow'], ['lift', 'Lift'], ['outline', 'Outline'], ['highlight', 'Highlight'], ['glow', 'Glow']].map(([v, l]) => `<button type="button" class="opt${(it.ef || '') === v ? ' on' : ''}" data-ef="${v}">${l}</button>`).join('')}</div>
       ${it.ef && it.ef !== 'lift' ? `<h4>Effect color</h4>${swatches(['#ffffff', '#2a2233', '#fff27a', '#ffd6e0', '#c9b6f2', '#9cc8f2', '#9fd8b5', '#ff914d'], it.ec, 'data-ec')}` : ''}
       ${it.t === 'n' ? `<h4>Text color</h4>${swatches(['#3a3226', '#2a2233', '#7a5cc2', '#b3263a', '#2f6fb3', '#3f8f6b'], it.tc || '#3a3226', 'data-tc')}` : ''}`;
-    if (it.t !== 's' && it.t !== 'p') body = `<h4>${it.t === 'c' ? 'Outline color' : it.t === 'h' ? (isLine ? 'Color' : 'Fill color') : it.t === 'n' ? 'Note color' : it.t === 'x' ? 'Text color' : 'Color'}</h4>${swatches(colorSet(it), it.c, 'data-c')}` + body;
+    const soundHtml = `<h4>Sound</h4><div id="recB"></div><p class="small">${it.t === 'b' ? 'Record what this button says.' : 'Optional: while reading, tap it to hear the recording.'}</p>`;
+    if (it.t !== 's' && it.t !== 'p') body = (it.t === 'b' ? soundHtml : '') + `<h4>${it.t === 'c' ? 'Outline color' : it.t === 'h' ? (isLine ? 'Color' : 'Fill color') : it.t === 'n' ? 'Note color' : it.t === 'x' ? 'Text color' : 'Color'}</h4>${swatches(colorSet(it), it.c, 'data-c')}` + body;
+    if (it.t !== 'b') body += soundHtml;
     body += `<h4>See-through</h4><input type="range" id="opR" min="10" max="100" step="5" value="${Math.round((it.op != null ? +it.op : 1) * 100)}">
       <div class="opts" style="margin-top:10px">${it.t !== 'x' && it.t !== 'n' ? `<button type="button" class="opt${it.fl ? ' on' : ''}" id="flip">Flip</button>` : ''}
         ${[[undefined, 'Usual shadow'], [0, 'No shadow'], [1, 'Soft shadow'], [2, 'Strong shadow']].map(([v, l]) => `<button type="button" class="opt${it.sh === v ? ' on' : ''}" data-shd="${v == null ? '' : v}">${l}</button>`).join('')}</div>
@@ -1001,6 +1013,7 @@
     panel(NAMES[it.t], body, p => {
       syncWH = wireSize(p, pk, n);
       p.classList.add('adj');
+      if (window.SSBRec && $('#recB', p)) SSBRec.box($('#recB', p), () => it.au || '', v => { if (v) it.au = v; else delete it.au; redraw(); });
       p.addEventListener('click', e => {
         const on = (sel2, el) => p.querySelectorAll(sel2).forEach(x => x.classList.toggle('on', x === el));
         const ol = e.target.closest('[data-ol]'); if (ol) { it.o = +ol.dataset.ol; on('[data-ol]', ol); redraw(); }
@@ -1250,6 +1263,7 @@
     return lines.length ? `<div class="pcredits">${lines.map(esc).join('<br>')}</div>` : '';
   }
   function speakPage() {
+    const p0 = STORY.pages[cur]; if (p0 && p0.au && window.SSBRec) return SSBRec.play(p0.au);
     if (!('speechSynthesis' in window)) return; speechSynthesis.cancel();
     const p = STORY.pages[cur]; if (!p) return; const u = new SpeechSynthesisUtterance(personalize(p.text)); u.rate = .9; speechSynthesis.speak(u);
   }
@@ -1266,6 +1280,11 @@
     const g = t.closest('[data-go]'); if (g && !editing) return go(+g.dataset.go);
     if (t.closest('[data-undo]')) return undo();
     if (t.closest('[data-redo]')) return undo(true);
+    if (!editing && window.SSBRec) {
+      const dk = t.closest('.dk.au'), paper = t.closest('.paper');
+      if (dk && paper) { const it = ((DECO[paper.dataset.pk] || {}).items || [])[+dk.dataset.n]; if (it && it.au) return SSBRec.play(it.au); }
+      if (t.closest('[data-part="text"]') && paper) { const pg = pageOf(paper.dataset.pk); if (pg && pg.au) return SSBRec.play(pg.au); }
+    }
     sideTurn(e);
   }
   /* tap the far left / far right to turn the page:

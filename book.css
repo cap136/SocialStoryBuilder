@@ -335,3 +335,13 @@ span[data-part] { display: inline-block; }
 
 #bkRoot .bkBar, #bkRoot .bkBar b, #bkRoot .bkBar .cnt { color: var(--barInk, #fff); }
 #bkRoot .bkBar button:not(.on) { background: var(--barBtn, rgba(255,255,255,.16)); color: var(--barInk, #fff); }
+
+/* sound buttons + recordings (Dec 11 2026) */
+.dk.b { aspect-ratio: 1; border-radius: 50%; background: var(--c, #7a5cc2); display: grid; place-items: center; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.dk.b.nosh { box-shadow: none; }
+.dk.b svg { width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dk.b svg path:first-child { fill: #fff; }
+#bkRoot:not(.editing) .dk.au { pointer-events: auto; cursor: pointer; }
+#bkRoot:not(.editing) .dk.au:active { filter: brightness(.92); }
+.dk.au:not(.b):not(.t)::after { content: ''; position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #7a5cc2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9z' fill='white'/%3E%3C/svg%3E") center / 70% no-repeat; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+@media print { .dk.au:not(.b):not(.t)::after { display: none; } }

@@ -107,6 +107,9 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:2px solid var(--accent-sof
 .pc-text .hint{display:flex;gap:8px;align-items:center;margin-top:8px}
 .pc-text .hint input{flex:1;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.88rem}
 .pc-text .hint span{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.pc-text .rec-row{flex-wrap:wrap}
+.pc-text .rec-row .ssbRec button{padding:5px 11px;font-size:.82rem}
+.present .sp-text.has-au{cursor:pointer}
 .cover-tag{font-size:.75rem;background:#f1e6c9;color:#7d5d12;padding:2px 8px;border-radius:999px;font-weight:700}
 .add-page{width:100%;padding:14px;border:2px dashed #b9d6cf;background:var(--accent-soft);color:var(--accent);border-radius:var(--radius);font-weight:700}
 .add-page:hover{background:#d6ebe6}
@@ -272,6 +275,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <script src="config.js"></script>
 <script src="scenes.js"></script>
 <script src="sync.js"></script>
+<script src="recorder.js?v=1"></script>
 <footer class="foot">Stories are saved in this browser on this device. Use <b>Back up all</b> or <b>Download story file</b> to keep a copy or move stories to another device.</footer>
 
 <script>
@@ -600,6 +604,7 @@ function renderPages(s){
         <div class="pc-text">
           <textarea data-act="text" placeholder="${p.cover ? 'Story title for the cover' : 'Write what happens on this page…'}">${esc(p.text)}</textarea>
           <div class="hint"><span>Picture search word</span><input data-act="hint" value="${esc(p.hint||'')}" placeholder="e.g. line up"></div>
+          <div class="hint rec-row"><span>Recording</span><div data-rec></div></div>
         </div>
       </div>
     </div>`).join('');
@@ -608,6 +613,7 @@ function renderPages(s){
     const i = +card.dataset.i, p = s.pages[i];
     card.querySelector('[data-act=text]').oninput = e => { p.text = e.target.value; touch(s); };
     card.querySelector('[data-act=hint]').oninput = e => { p.hint = e.target.value; touch(s); };
+    const recEl = card.querySelector('[data-rec]'); if (recEl && window.SSBRec) SSBRec.box(recEl, () => p.au || '', v => { if (v) p.au = v; else delete p.au; touch(s); });
     const typeSel = card.querySelector('[data-act=type]');
     if (typeSel) typeSel.onchange = e => { p.type = e.target.value; typeSel.title = TYPE_HELP[p.type] || ''; touch(s); refreshRatio(s); };
     card.querySelectorAll('button[data-act]').forEach(b => b.onclick = () => {
@@ -1296,9 +1302,10 @@ function present(s){
   let i = 0;
   const el = document.createElement('div'); el.className = 'present';
   document.body.appendChild(el);
-  const canSpeak = 'speechSynthesis' in window;
-  function speak(){ if (!canSpeak) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(personalize(s.pages[i].text, s)); u.rate = .9; speechSynthesis.speak(u); }
+  const canSpeak = 'speechSynthesis' in window || s.pages.some(x => x.au);
+  function speak(){ const pg = s.pages[i]; if (pg.au && window.SSBRec) return SSBRec.play(pg.au); if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(personalize(s.pages[i].text, s)); u.rate = .9; speechSynthesis.speak(u); }
   function draw(){
+    if (window.SSBRec) SSBRec.stop();
     el.innerHTML = `
       <div class="p-bar"><b>${esc(s.title)}</b><span class="sp"></span>
         ${canSpeak ? '<button class="btn small" id="pSpeak">🔊 Read aloud</button>' : ''}
@@ -1315,7 +1322,17 @@ function present(s){
     $('#pClose', el).onclick = close;
     $('#pFull', el).onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen && el.requestFullscreen().catch(()=>{}); };
     const sp = $('#pSpeak', el); if (sp) sp.onclick = speak;
+    const tx = $('.p-stage .sp-text', el); if (tx && s.pages[i].au) tx.classList.add('has-au');
   }
+  const turn = d => { const n = i + d; if (n < 0 || n > s.pages.length - 1) return; i = n; if (window.SSBRec) SSBRec.stop(); draw(); };
+  /* tap the far left / far right (beside the page or its outer fifth) to turn; tap the words to hear the page's recording */
+  el.addEventListener('click', e => {
+    const stage = e.target.closest('.p-stage'); if (!stage) return;
+    if (e.target.closest('.sp-text') && s.pages[i].au && window.SSBRec) return SSBRec.play(s.pages[i].au);
+    const pg = $('.sp-page', stage); if (!pg) return;
+    const r = pg.getBoundingClientRect(), x = e.clientX, edge = r.width * .2;
+    if (x < r.left + edge) turn(-1); else if (x > r.right - edge) turn(1);
+  });
   function onKey(e){
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (i < s.pages.length-1) { i++; draw(); } }
     else if (e.key === 'ArrowLeft') { if (i>0) { i--; draw(); } }
@@ -1325,7 +1342,7 @@ function present(s){
   let sx = null;
   el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
   el.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) { if (dx < 0 && i < s.pages.length-1) i++; else if (dx > 0 && i > 0) i--; draw(); } sx = null; });
-  function close(){ if (canSpeak) speechSynthesis.cancel(); if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); document.removeEventListener('keydown', onKey); el.remove(); }
+  function close(){ if (window.SSBRec) SSBRec.stop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); document.removeEventListener('keydown', onKey); el.remove(); }
   document.addEventListener('keydown', onKey);
   draw();
 }
