@@ -120,7 +120,7 @@
 
   /* ---------- themes ---------- */
   const FONTS = [['Atkinson Hyperlegible', 'Atkinson (easy to read)'], ['Lexend', 'Lexend (easy to read)'], ['Andika', 'Andika (easy to read)'], ['Lora', 'Lora (book)'], ['Playfair Display', 'Playfair (fancy)'], ['Nunito', 'Nunito (clean)'], ['Fredoka', 'Fredoka (round)'], ['Kalam', 'Kalam (handwritten)'],
-    ['Caveat', 'Caveat (script)'], ['Patrick Hand', 'Patrick Hand'], ['Amatic SC', 'Amatic (farmhouse)'], ['Special Elite', 'Typewriter'], ['Baloo 2', 'Baloo (fun)'], ['Permanent Marker', 'Marker'],
+    ['Caveat', 'Caveat (script)'], ['Patrick Hand', 'Patrick Hand'], ['Caitlin Handwriting', 'Caitlin Handwriting'], ['Amatic SC', 'Amatic (farmhouse)'], ['Special Elite', 'Typewriter'], ['Baloo 2', 'Baloo (fun)'], ['Permanent Marker', 'Marker'],
     ['Pacifico', 'Pacifico'], ['Dancing Script', 'Dancing Script'], ['Satisfy', 'Satisfy'], ['Great Vibes', 'Great Vibes'], ['Lobster', 'Lobster'], ['Indie Flower', 'Indie Flower'],
     ['Shadows Into Light', 'Shadows Into Light'], ['Gloria Hallelujah', 'Gloria'], ['Montserrat', 'Montserrat'], ['Poppins', 'Poppins'], ['Quicksand', 'Quicksand'], ['Comfortaa', 'Comfortaa'],
     ['Josefin Sans', 'Josefin Sans'], ['Raleway', 'Raleway'], ['Merriweather', 'Merriweather'], ['DM Serif Display', 'DM Serif'], ['Abril Fatface', 'Abril Fatface'], ['Bebas Neue', 'Bebas Neue'],
@@ -1334,3 +1334,6 @@
   window.addEventListener('storage', e => { if (e.key === STORE_KEY && !editing && STORY) { const fresh = loadStories().find(x => x.id === SID); if (fresh && fresh.updated > STORY.updated) { STORY = fresh; const at = cur; openStory(); go(at); } } });
   openStory();
 })();
+
+/* Caitlin Handwriting: her own font, in fonts/ */
+;(()=>{const s=document.currentScript,st=document.createElement("style");st.textContent='@font-face{font-family:"Caitlin Handwriting";font-display:swap;src:url("'+new URL("fonts/caitlin-handwriting.woff2",(s&&s.src)||location.href).href+'") format("woff2")}';document.head.appendChild(st)})();
